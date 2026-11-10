@@ -38,5 +38,3 @@ logging:
   level:
     root: info
     com.eduplatform: info
-  file:
-    name: logs/edu-platform.log
