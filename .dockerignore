@@ -1,0 +1,23 @@
+# Git
+.git
+.gitignore
+
+# Build output
+target/
+**/target/
+node_modules/
+**/node_modules/
+dist/
+**/dist/
+
+# IDE / local runtime
+.idea/
+*.iml
+.run-tmp/
+.build-tmp/
+.m2repo/
+.mvn-settings-local.xml
+*.log
+
+# Local JDK bundle (not present inside edu-platform, kept for safety)
+jdk-*/

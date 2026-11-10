@@ -1,0 +1,39 @@
+# Java / Maven
+target/
+*.class
+*.jar
+!**/.mvn/wrapper/maven-wrapper.jar
+*.log
+hs_err_pid*
+replay_pid*
+
+# IDE
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+
+# Frontend
+edu-web/node_modules/
+edu-web/dist/
+npm-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Local runtime / build caches
+.run-tmp/
+.build-tmp/
+.m2repo/
+.mvn-settings-local.xml
+
+# Local configuration and secrets
+application-local.yml
+application-local.yaml
+.env
+.env.*
+!.env.example
+
+# OS
+.DS_Store
+Thumbs.db

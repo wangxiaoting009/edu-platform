@@ -1,0 +1,194 @@
+# 在线教育平台（edu-platform）
+
+基于 Spring Boot + MyBatis-Plus + Vue 3 的多模块在线教育平台，包含用户认证、课程管理、选课学习、教师工作台和管理后台。
+
+## 功能概览
+
+- **认证**：JWT 登录/注册、BCrypt 密码、角色（STUDENT / TEACHER / ADMIN）
+- **课程**：分类筛选、搜索、分页、详情、章节课时
+- **学习**：报名/取消报名、我的课程、学习进度上报、课时解锁
+- **教师端**：课程 CRUD、章节/课时管理、发布/下架、课时数与总时长自动统计
+- **管理端**：用户分页搜索、角色调整、启用/禁用、重置密码
+
+## 技术栈
+
+| 层 | 技术 |
+|---|---|
+| 后端 | Java 26、Spring Boot 4.2.0-M1、Spring Security、MyBatis-Plus 3.5.17、JJWT |
+| 数据库 | MySQL 8+（本地为 MySQL 9）、Flyway 迁移 |
+| 前端 | Vue 3、Vite 6、Ant Design Vue 4、Pinia、Vue Router、Axios |
+| 构建 | Maven Wrapper、npm |
+
+## 目录结构
+
+```
+edu-platform/
+├── edu-common      # R 响应、异常、MyBatis-Plus 配置
+├── edu-system      # 用户、认证、JWT、管理端用户接口
+├── edu-course      # 课程、分类、章节、课时、报名、学习进度
+├── edu-admin       # 启动类、application.yml、Flyway 迁移
+├── edu-web         # Vue 3 前端
+├── sql/            # 手工初始化/迁移脚本（Flyway 已接管新环境）
+├── docker-compose.yml
+└── pom.xml
+```
+
+## 环境要求
+
+- JDK 26（`java -version` 能输出 26.x）
+- Node.js 20+ / npm 10+
+- MySQL 8+，或使用 Docker
+- 首次构建需要联网下载 Maven 依赖
+
+## 快速开始
+
+### 1. 启动数据库
+
+方式 A：Docker（推荐）
+
+```bash
+cd edu-platform
+docker compose up -d mysql
+```
+
+> 只启动 MySQL 用于本地开发；完整前后端容器部署见下方“Docker 全栈部署”。
+
+方式 B：使用本机 MySQL，创建数据库并按需修改 `edu-admin/src/main/resources/application.yml`：
+
+```sql
+CREATE DATABASE IF NOT EXISTS edu_platform DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
+```
+
+默认连接：`localhost:3306/edu_platform`，`root / 111111`。
+
+### 2. 启动后端
+
+```powershell
+cd edu-platform
+.\mvnw.cmd spring-boot:run -pl edu-admin -am
+```
+
+macOS / Linux 使用 `./mvnw`。
+
+启动后：
+
+- API：<http://localhost:8080>
+- 接口文档（Knife4j）：<http://localhost:8080/doc.html>
+
+### 3. 启动前端
+
+```powershell
+cd edu-platform/edu-web
+npm install
+npm run dev
+```
+
+打开 <http://localhost:3000>。
+
+### 4. 默认账号
+
+| 账号 | 密码 | 角色 |
+|---|---|---|
+| `admin` | `admin123` | 管理员 |
+
+新注册账号默认为 `STUDENT`；管理员可在“管理后台 → 用户管理”中把账号改为 `TEACHER`。**角色变更后需要重新登录**（角色写在 JWT 中）。
+
+## Docker 全栈部署
+
+`docker-compose.yml` 包含三个服务：
+
+| 服务 | 说明 | 端口 |
+|---|---|---|
+| `mysql` | MySQL 8.4，自动创建 `edu_platform`，Flyway 负责建表 | 3306 |
+| `backend` | Spring Boot（prod profile），启动时执行 Flyway | 8080 |
+| `web` | 前端构建产物 + Nginx，反代 `/api` | 8088 |
+
+步骤：
+
+```bash
+cd edu-platform
+cp .env.example .env
+# 编辑 .env，至少修改 MYSQL_ROOT_PASSWORD 和 JWT_SECRET
+docker compose up -d --build
+```
+
+访问：
+
+- 前端：<http://localhost:8088>
+- 后端接口文档：<http://localhost:8080/doc.html>
+
+生产配置在 `edu-admin/src/main/resources/application-prod.yml`，支持以下环境变量：
+
+| 变量 | 说明 |
+|---|---|
+| `SPRING_DATASOURCE_URL` | JDBC 地址 |
+| `SPRING_DATASOURCE_USERNAME` / `SPRING_DATASOURCE_PASSWORD` | 数据库账号 |
+| `JWT_SECRET` | JWT 密钥，生产环境必须覆盖 |
+| `JWT_EXPIRATION` | token 有效期（毫秒） |
+| `KNIFE4J_ENABLE` | 是否开启接口文档 |
+
+停止 / 清理：
+
+```bash
+docker compose down          # 停止容器，保留数据卷
+docker compose down -v       # 同时删除数据库数据卷（谨慎）
+```
+
+## 数据库与 Flyway
+
+- 迁移脚本：`edu-admin/src/main/resources/db/migration`
+  - `V1__init_schema.sql`：基础表
+  - `V2__initial_data.sql`：管理员、分类、示例课程
+  - `V3__enrollment_and_progress.sql`：报名与学习进度
+- 启动时自动执行；`spring.flyway.baseline-on-migrate=true` 兼容已有数据库
+  - 空库：依次执行 V1 → V2 → V3
+  - 已有库：以 V1 为基线，再执行 V2/V3（脚本均为幂等写法）
+- `sql/init`、`sql/migration` 保留为手工执行参考，新环境不需要手动导入
+
+新增表结构时，请新增 `V4__xxx.sql`，不要修改已执行过的迁移文件（否则校验和会不一致）。
+
+## 测试与构建
+
+```powershell
+cd edu-platform
+
+# 后端单元测试
+.\mvnw.cmd test
+
+# 后端打包
+.\mvnw.cmd -DskipTests package
+
+# 前端生产构建
+cd edu-web
+npm run build
+```
+
+当前测试覆盖：报名/取消/重复报名、教师权限与课程统计、管理端角色/状态/重置密码。
+
+## 权限模型
+
+| 角色 | 能力 |
+|---|---|
+| 匿名 | 仅登录、注册、接口文档 |
+| STUDENT | 浏览课程、报名、学习、我的课程 |
+| TEACHER | 教师工作台、自己课程的章节/课时/发布 |
+| ADMIN | 全部能力 + 管理后台用户管理 |
+
+- 教师只能操作自己的课程，管理员可操作全部课程
+- 课程内容为空时不能发布
+- 管理员不能修改自己的角色或状态
+
+## 已知限制
+
+- 付费报名目前是模拟支付，未接入真实支付/订单
+- 示例课时没有视频地址，学习页以“标记为已学完”模拟进度
+- 课程介绍使用 `v-html` 渲染，接入富文本编辑器前需要做 XSS 过滤
+- Spring Boot 4.2.0-M1 为里程碑版本，生产使用前建议升级到正式版
+- 角色变更需要用户重新登录，暂未实现 token 主动失效
+
+## 后续计划
+
+- 订单/支付与真实视频播放
+- 课程评价、收藏、消息通知
+- 管理端课程审核与数据看板
+- 生产部署（Dockerfile、Nginx、HTTPS、监控）

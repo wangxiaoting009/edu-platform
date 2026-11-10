@@ -1,0 +1,11 @@
+# Build output
+node_modules/
+dist/
+
+# IDE
+.vscode/
+.idea/
+
+# Logs / OS
+*.log
+.DS_Store
