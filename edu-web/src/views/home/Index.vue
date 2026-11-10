@@ -101,7 +101,13 @@
           @click="goLearn(item)"
         >
           <div class="continue-cover">
-            <component :is="continueIcon(item)" />
+            <img
+              v-if="item.coverImage"
+              :src="item.coverImage"
+              :alt="item.courseName"
+              class="continue-img"
+            />
+            <component v-else :is="continueIcon(item)" />
           </div>
           <div class="continue-body">
             <h3>{{ item.courseName }}</h3>
@@ -837,6 +843,7 @@ onMounted(async () => {
   height: 82px;
   flex-shrink: 0;
   border-radius: 16px;
+  overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -844,6 +851,12 @@ onMounted(async () => {
   font-size: 30px;
   background: linear-gradient(135deg, #6366f1, #a855f7);
   box-shadow: 0 14px 26px -16px rgba(99, 102, 241, 0.8);
+}
+
+.continue-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 .continue-body {

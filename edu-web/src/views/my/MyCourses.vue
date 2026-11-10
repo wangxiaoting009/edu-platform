@@ -31,8 +31,16 @@
             @click="continueLearning(item)"
           >
             <div class="my-cover" :style="coverStyle(item)">
-              <span class="my-grid-bg"></span>
-              <component :is="iconFor(item)" class="my-cover-icon" />
+              <img
+                v-if="item.coverImage"
+                :src="item.coverImage"
+                :alt="item.courseName"
+                class="my-cover-img"
+              />
+              <template v-else>
+                <span class="my-grid-bg"></span>
+                <component :is="iconFor(item)" class="my-cover-icon" />
+              </template>
               <span class="my-badge" :class="{ done: (item.progress || 0) >= 100 }">
                 {{ progressText(item) }}
               </span>
@@ -228,12 +236,26 @@ onMounted(fetch)
   transition: transform 0.3s ease;
 }
 
+.my-cover-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.45s ease;
+}
+
+.my-card:hover .my-cover-img {
+  transform: scale(1.06);
+}
+
 .my-card:hover .my-cover-icon {
   transform: translateY(-4px) scale(1.08);
 }
 
 .my-badge {
   position: absolute;
+  z-index: 2;
   top: 14px;
   right: 14px;
   padding: 5px 11px;

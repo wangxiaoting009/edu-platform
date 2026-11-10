@@ -40,6 +40,34 @@ edu-platform/
 - MySQL 8+，或使用 Docker
 - 首次构建需要联网下载 Maven 依赖
 
+### Windows：安装 Docker Desktop
+
+Docker Desktop 需要 WSL2：
+
+1. 在 BIOS/UEFI 中确认已开启 CPU 虚拟化
+2. **以管理员身份**打开 PowerShell，执行：
+
+   ```powershell
+   wsl --install --no-distribution
+   ```
+
+   完成后重启电脑。
+3. 安装 Docker Desktop（任选一种）：
+
+   ```powershell
+   winget install -e --id Docker.DockerDesktop
+   ```
+
+   或从官网下载安装包。
+4. 启动 Docker Desktop，等待左下角状态变为 **Engine running**，然后验证：
+
+   ```powershell
+   docker version
+   docker compose version
+   ```
+
+> 首次启动 Docker Desktop 需要初始化 WSL2，可能再重启一次。
+
 ## 快速开始
 
 ### 1. 启动数据库

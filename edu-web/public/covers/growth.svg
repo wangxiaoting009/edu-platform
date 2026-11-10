@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" width="800" height="450" role="img" aria-label="GROWTH">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#166534"/>
+      <stop offset="1" stop-color="#84cc16"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="76%" cy="12%" r="72%">
+      <stop offset="0" stop-color="#fff" stop-opacity=".38"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M40 0H0V40" fill="none" stroke="#fff" stroke-opacity=".08"/>
+    </pattern>
+  </defs>
+  <rect width="800" height="450" fill="url(#bg)"/>
+  <rect width="800" height="450" fill="url(#grid)"/>
+  <rect width="800" height="450" fill="url(#glow)"/>
+  <circle cx="698" cy="86" r="148" fill="#fff" opacity=".07"/>
+  <circle cx="86" cy="424" r="176" fill="#000" opacity=".14"/>
+  <text x="56" y="66" fill="#fff" font-family="Inter, Arial, sans-serif" font-size="13" letter-spacing="4" opacity=".78">GROWTH · MARKETING</text>
+  <text x="56" y="116" fill="#fff" font-family="Inter, Arial, sans-serif" font-size="28" font-weight="700" letter-spacing="1" opacity=".96">GROWTH</text>
+  <g transform="translate(548 252)" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" opacity=".9">
+    <path d="M-92 72h184M-92 72V-62"/>
+      <path d="M-72 42l50 -35 36 15 54 -56"/>
+      <path d="M22 -72h46v46"/>
+  </g>
+  <text x="744" y="410" text-anchor="end" fill="#fff" font-family="Inter, Arial, sans-serif" font-size="108" font-weight="800" opacity=".12">10</text>
+</svg>

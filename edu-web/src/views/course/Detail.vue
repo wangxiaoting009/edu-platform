@@ -11,10 +11,18 @@
 
       <section class="detail-hero">
         <div class="hero-cover" :style="coverStyle">
-          <span class="cover-grid"></span>
-          <span class="cover-glow"></span>
+          <img
+            v-if="course.coverImage"
+            :src="course.coverImage"
+            :alt="course.name"
+            class="hero-cover-img"
+          />
+          <template v-else>
+            <span class="cover-grid"></span>
+            <span class="cover-glow"></span>
+            <component :is="coverIcon" class="hero-icon" />
+          </template>
           <span class="cover-category">{{ course.categoryName || '精品课程' }}</span>
-          <component :is="coverIcon" class="hero-icon" />
           <div class="cover-rating"><StarFilled /> {{ ratingText }}</div>
         </div>
 
@@ -463,6 +471,7 @@ onMounted(fetchDetail)
 
 .cover-category {
   position: absolute;
+  z-index: 2;
   top: 16px;
   left: 16px;
   padding: 5px 12px;
@@ -483,8 +492,17 @@ onMounted(fetchDetail)
   filter: drop-shadow(0 16px 30px rgba(15, 23, 42, 0.28));
 }
 
+.hero-cover-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
 .cover-rating {
   position: absolute;
+  z-index: 2;
   bottom: 16px;
   right: 16px;
   display: inline-flex;

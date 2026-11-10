@@ -30,8 +30,16 @@
           @click="openCourse(item)"
         >
           <div class="fav-cover" :style="coverStyle(item)">
-            <span class="fav-grid-bg"></span>
-            <component :is="iconFor(item)" class="fav-cover-icon" />
+            <img
+              v-if="item.coverImage"
+              :src="item.coverImage"
+              :alt="item.courseName"
+              class="fav-cover-img"
+            />
+            <template v-else>
+              <span class="fav-grid-bg"></span>
+              <component :is="iconFor(item)" class="fav-cover-icon" />
+            </template>
             <span class="fav-badge">{{ priceText(item) }}</span>
           </div>
 
@@ -243,12 +251,26 @@ onMounted(fetch)
   transition: transform 0.3s ease;
 }
 
+.fav-cover-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.45s ease;
+}
+
+.fav-card:hover .fav-cover-img {
+  transform: scale(1.06);
+}
+
 .fav-card:hover .fav-cover-icon {
   transform: translateY(-4px) scale(1.08);
 }
 
 .fav-badge {
   position: absolute;
+  z-index: 2;
   top: 14px;
   right: 14px;
   padding: 5px 11px;

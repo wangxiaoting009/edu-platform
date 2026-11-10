@@ -7,11 +7,19 @@
     @keyup.enter="goDetail"
   >
     <div class="card-cover" :style="coverStyle">
-      <div class="cover-grid"></div>
-      <div class="cover-glow"></div>
+      <img
+        v-if="course.coverImage"
+        :src="course.coverImage"
+        :alt="course.name"
+        class="cover-image"
+      />
+      <template v-else>
+        <div class="cover-grid"></div>
+        <div class="cover-glow"></div>
+        <component :is="coverIcon" class="cover-icon" />
+      </template>
       <span class="cover-chip">{{ categoryLabel }}</span>
       <span class="cover-price" :class="{ free: isFree }">{{ priceText }}</span>
-      <component :is="coverIcon" class="cover-icon" />
     </div>
 
     <div class="card-body">
@@ -155,6 +163,7 @@ function goDetail() {
 
 .cover-chip {
   position: absolute;
+  z-index: 2;
   top: 14px;
   left: 14px;
   padding: 5px 12px;
@@ -173,6 +182,7 @@ function goDetail() {
 
 .cover-price {
   position: absolute;
+  z-index: 2;
   top: 14px;
   right: 14px;
   padding: 5px 11px;
@@ -196,6 +206,19 @@ function goDetail() {
   color: rgba(255, 255, 255, 0.9);
   filter: drop-shadow(0 10px 22px rgba(15, 23, 42, 0.25));
   transition: transform 0.35s ease;
+}
+
+.cover-image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.5s ease;
+}
+
+.course-card:hover .cover-image {
+  transform: scale(1.06);
 }
 
 .course-card:hover .cover-icon {
