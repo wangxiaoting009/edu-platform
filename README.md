@@ -127,7 +127,7 @@ npm run dev
 
 | 服务 | 说明 | 端口 |
 |---|---|---|
-| `mysql` | MySQL 8.4，自动创建 `edu_platform`，Flyway 负责建表 | 3306 |
+| `mysql` | MySQL 8.4，自动创建 `edu_platform`，Flyway 负责建表 | 3306（可用 `MYSQL_PORT` 覆盖） |
 | `backend` | Spring Boot（prod profile），启动时执行 Flyway | 8080 |
 | `web` | 前端构建产物 + Nginx，反代 `/api` | 8088 |
 
@@ -154,6 +154,8 @@ docker compose up -d --build
 | `JWT_SECRET` | JWT 密钥，生产环境必须覆盖 |
 | `JWT_EXPIRATION` | token 有效期（毫秒） |
 | `KNIFE4J_ENABLE` | 是否开启接口文档 |
+
+> 如果本机 3306 已被其他 MySQL 占用，在 `.env` 中设置 `MYSQL_PORT=3307` 即可；容器内后端仍通过 `mysql:3306` 连接。
 
 停止 / 清理：
 

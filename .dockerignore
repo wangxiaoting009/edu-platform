@@ -19,5 +19,10 @@ dist/
 .mvn-settings-local.xml
 *.log
 
+# Local secrets
+.env
+.env.*
+!.env.example
+
 # Local JDK bundle (not present inside edu-platform, kept for safety)
 jdk-*/
