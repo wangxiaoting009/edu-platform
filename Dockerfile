@@ -5,7 +5,14 @@ WORKDIR /workspace
 
 COPY . .
 
-RUN chmod +x mvnw && ./mvnw -B -DskipTests package
+RUN --mount=type=cache,target=/root/.m2 \
+    chmod +x mvnw && \
+    attempt=0; until ./mvnw -B -DskipTests package; do \
+        attempt=$((attempt + 1)); \
+        if [ "$attempt" -ge 5 ]; then exit 1; fi; \
+        echo "Maven 下载失败，10 秒后重试（第 $attempt 次）"; \
+        sleep 10; \
+    done
 
 # ---------- Runtime ----------
 FROM eclipse-temurin:26-jdk
