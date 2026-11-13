@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <div v-if="course" class="learn-page page-shell">
     <div class="page-container">
       <header class="learn-top">
@@ -48,22 +48,44 @@
         <main class="learn-main">
           <div class="player-card">
             <div class="player-head">
-              <h2>{{ current ? current.title : '课程学习' }}</h2>
-              <a-tag v-if="current" :color="current.finished ? 'green' : 'default'">
-                {{ current.finished ? '已完成' : '未完成' }}
-              </a-tag>
+              <div class="player-title">
+                <h2>{{ current ? current.title : '课程学习' }}</h2>
+                <div class="player-badges">
+                  <a-tag v-if="current" :color="current.finished ? 'green' : 'default'">
+                    {{ current.finished ? '已完成' : '未完成' }}
+                  </a-tag>
+                  <a-tag v-if="resumeHint" color="blue">{{ resumeHint }}</a-tag>
+                </div>
+              </div>
+              <div class="player-tools">
+                <a-select
+                  v-model:value="playbackRate"
+                  :options="rateOptions"
+                  size="small"
+                  style="width: 88px"
+                  @change="changeRate"
+                />
+                <a-button v-if="nextLesson" size="small" @click="goNext">
+                  下一节 <ArrowRightOutlined />
+                </a-button>
+              </div>
             </div>
 
             <div v-if="!current" class="player-empty">请选择课时开始学习</div>
             <template v-else>
               <video
                 v-if="current.videoUrl"
+                :key="current.id"
                 ref="videoRef"
                 :src="current.videoUrl"
                 controls
+                preload="metadata"
                 class="video"
+                @loadedmetadata="onLoadedMetadata"
                 @timeupdate="onTimeUpdate"
-                @ended="markFinished"
+                @seeked="onTimeUpdate"
+                @pause="onPause"
+                @ended="onEnded"
               />
               <div v-else class="video-placeholder">
                 <PlayCircleFilled class="ph-icon" />
@@ -74,6 +96,9 @@
               <div class="player-foot">
                 <span class="foot-note">
                   <ClockCircleOutlined /> {{ formatDuration(current.duration) }}
+                  <template v-if="videoDuration">
+                    · 演示视频 {{ formatClock(videoDuration) }}
+                  </template>
                 </span>
                 <a-button
                   v-if="current.unlocked && course.enrolled && !current.finished"
@@ -107,11 +132,12 @@
 </template>
 
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { message } from 'ant-design-vue'
 import {
   ArrowLeftOutlined,
+  ArrowRightOutlined,
   CheckCircleFilled,
   ClockCircleOutlined,
   LockOutlined,
@@ -128,11 +154,32 @@ const current = ref(null)
 const activeChapters = ref([])
 const reporting = ref(false)
 const enrolling = ref(false)
+const videoDuration = ref(0)
+const resumeHint = ref('')
+const playbackRate = ref(Number(localStorage.getItem('learn_rate') || 1))
+
+const rateOptions = [
+  { value: 0.75, label: '0.75x' },
+  { value: 1, label: '1.0x' },
+  { value: 1.25, label: '1.25x' },
+  { value: 1.5, label: '1.5x' },
+  { value: 2, label: '2.0x' }
+]
+
 let lastReportTime = 0
+let finishing = false
+let autoNextTimer = null
 
 const lessonsCount = computed(() =>
   (course.value?.chapters || []).reduce((sum, chapter) => sum + (chapter.lessons?.length || 0), 0)
 )
+
+const nextLesson = computed(() => {
+  const lessons = allLessons()
+  const index = lessons.findIndex(lesson => lesson.id === current.value?.id)
+  if (index < 0) return null
+  return lessons.slice(index + 1).find(lesson => lesson.unlocked) || null
+})
 
 function formatDuration(seconds) {
   if (!seconds) return '0分钟'
@@ -140,6 +187,13 @@ function formatDuration(seconds) {
   const m = Math.floor((seconds % 3600) / 60)
   if (h > 0) return `${h}小时${m}分钟`
   return `${m}分钟`
+}
+
+function formatClock(seconds) {
+  const value = Math.max(0, Math.floor(Number(seconds) || 0))
+  const m = Math.floor(value / 60)
+  const s = value % 60
+  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`
 }
 
 function allLessons() {
@@ -165,7 +219,34 @@ function selectLesson(lesson) {
     message.warning('报名后即可学习该课时')
     return
   }
+  if (autoNextTimer) {
+    clearTimeout(autoNextTimer)
+    autoNextTimer = null
+  }
   current.value = lesson
+  videoDuration.value = 0
+  resumeHint.value = ''
+}
+
+function onLoadedMetadata() {
+  const video = videoRef.value
+  if (!video) return
+  videoDuration.value = video.duration || 0
+  video.playbackRate = playbackRate.value
+
+  const resume = Number(current.value?.lastPosition || 0)
+  if (resume >= 1 && resume < (video.duration || 0) - 1) {
+    video.currentTime = resume
+    resumeHint.value = `已从 ${formatClock(resume)} 继续`
+  }
+}
+
+function changeRate(value) {
+  playbackRate.value = value
+  localStorage.setItem('learn_rate', String(value))
+  if (videoRef.value) {
+    videoRef.value.playbackRate = value
+  }
 }
 
 async function handleEnroll() {
@@ -183,12 +264,13 @@ async function handleEnroll() {
 
 async function report(position, finished = false) {
   if (!course.value || !current.value || !course.value.enrolled) return null
+  const duration = current.value.duration || 0
   const res = await reportLearningProgress({
     courseId: course.value.id,
     lessonId: current.value.id,
     position,
     watchedSeconds: position,
-    duration: current.value.duration || 0,
+    duration,
     finished
   })
   if (res && typeof res.data === 'number') {
@@ -201,7 +283,9 @@ async function markFinished() {
   if (!current.value || !current.value.unlocked || !course.value.enrolled) return
   reporting.value = true
   try {
-    await report(current.value.duration || current.value.lastPosition || 0, true)
+    const video = videoRef.value
+    const position = video ? Math.floor(video.currentTime || 0) : current.value.duration || 0
+    await report(position, true)
     current.value.finished = true
     message.success('已标记为学完')
   } catch (e) {
@@ -211,16 +295,113 @@ async function markFinished() {
   }
 }
 
-function onTimeUpdate(event) {
-  if (!course.value?.enrolled) return
-  const now = Date.now()
-  if (now - lastReportTime < 15000) return
-  lastReportTime = now
-  const position = Math.floor(event.target.currentTime || 0)
-  report(position, false).catch(() => {})
+async function completeFromVideo() {
+  if (!current.value || current.value.finished || finishing || !course.value?.enrolled) return
+  finishing = true
+  try {
+    const position = Math.floor(videoRef.value?.currentTime || 0)
+    await report(position, true)
+    current.value.finished = true
+    message.success('本节已完成')
+    if (nextLesson.value) {
+      autoNextTimer = setTimeout(() => {
+        goNext()
+      }, 1500)
+    }
+  } catch (e) {
+    // 错误提示已由拦截器处理
+  } finally {
+    finishing = false
+  }
 }
 
-onMounted(fetchCourse)
+function onTimeUpdate() {
+  const video = videoRef.value
+  if (!course.value?.enrolled || !video) return
+
+  const position = Math.floor(video.currentTime || 0)
+  current.value.lastPosition = position
+
+  if (
+    video.duration > 0 &&
+    video.currentTime >= video.duration * 0.95 &&
+    !current.value.finished
+  ) {
+    completeFromVideo()
+    return
+  }
+
+  const now = Date.now()
+  if (now - lastReportTime < 10000) return
+  lastReportTime = now
+  report(position).catch(() => {})
+}
+
+function onPause() {
+  const video = videoRef.value
+  if (!video || !course.value?.enrolled) return
+  const position = Math.floor(video.currentTime || 0)
+  if (position > 0) {
+    report(position).catch(() => {})
+  }
+}
+
+function onEnded() {
+  completeFromVideo()
+}
+
+function goNext() {
+  if (autoNextTimer) {
+    clearTimeout(autoNextTimer)
+    autoNextTimer = null
+  }
+  if (nextLesson.value) {
+    current.value = nextLesson.value
+    videoDuration.value = 0
+    resumeHint.value = ''
+    nextTick(() => {
+      if (videoRef.value) {
+        videoRef.value.playbackRate = playbackRate.value
+      }
+    })
+  }
+}
+
+function saveOnUnload() {
+  const video = videoRef.value
+  if (!video || !course.value?.enrolled || !current.value) return
+  const token = localStorage.getItem('token')
+  if (!token) return
+  const position = Math.floor(video.currentTime || 0)
+  if (position <= 0) return
+  fetch('/api/v1/learning/progress', {
+    method: 'PUT',
+    keepalive: true,
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`
+    },
+    body: JSON.stringify({
+      courseId: course.value.id,
+      lessonId: current.value.id,
+      position,
+      watchedSeconds: position,
+      duration: current.value.duration || Math.round(videoDuration.value || 0),
+      finished: false
+    })
+  }).catch(() => {})
+}
+
+onMounted(() => {
+  fetchCourse()
+  window.addEventListener('beforeunload', saveOnUnload)
+})
+
+onBeforeUnmount(() => {
+  window.removeEventListener('beforeunload', saveOnUnload)
+  if (autoNextTimer) clearTimeout(autoNextTimer)
+  saveOnUnload()
+})
 </script>
 
 <style scoped>
@@ -394,19 +575,35 @@ onMounted(fetchCourse)
 
 .player-head {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
   margin-bottom: 16px;
 }
 
-.player-head h2 {
+.player-title {
+  min-width: 0;
+}
+
+.player-title h2 {
   font-size: 18px;
   font-weight: 750;
-  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.player-badges {
+  display: flex;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.player-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
 }
 
 .video {

@@ -35,6 +35,9 @@ public class LearningService {
     private static final int LESSON_FREE = 1;
     private static final int PROGRESS_FINISHED = 1;
 
+    /** 播放到课时总时长的 98% 视为学完；避免用固定秒数导致短视频被瞬间判完成 */
+    private static final int FINISH_PERCENT = 98;
+
     private final CourseInfoMapper courseMapper;
     private final CourseChapterMapper chapterMapper;
     private final CourseLessonMapper lessonMapper;
@@ -143,7 +146,7 @@ public class LearningService {
         int duration = request.getDuration() != null ? Math.max(request.getDuration(), 0) : 0;
         int watched = request.getWatchedSeconds() != null ? Math.max(request.getWatchedSeconds(), 0) : position;
         boolean finished = Boolean.TRUE.equals(request.getFinished())
-                || (duration > 0 && position >= duration - 5);
+                || (duration > 0 && position > 0 && position * 100 >= duration * FINISH_PERCENT);
 
         LearningProgress progress = progressMapper.selectOne(new LambdaQueryWrapper<LearningProgress>()
                 .eq(LearningProgress::getUserId, userId)
