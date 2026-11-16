@@ -8,7 +8,10 @@
       <template #extra>
         <a-space>
           <a-tag :color="statusColor(content.status)">{{ statusText(content.status) }}</a-tag>
-          <a-button v-if="content.status !== 1" type="primary" @click="publish">发布课程</a-button>
+          <a-button v-if="[0, 2, 4].includes(content.status)" type="primary" @click="submitReview">
+            提交审核
+          </a-button>
+          <a-tag v-else-if="content.status === 3" color="blue" style="margin: 0">审核中</a-tag>
           <a-button v-else @click="unpublish">下架课程</a-button>
           <a-button type="primary" ghost @click="openChapter()">新增章节</a-button>
         </a-space>
@@ -136,9 +139,10 @@ import {
   deleteChapter,
   createLesson,
   updateLesson,
-  deleteLesson
+  deleteLesson,
+  submitCourseReview
 } from '../../api/teacher'
-import { publishCourse, unpublishCourse } from '../../api/course'
+import { unpublishCourse } from '../../api/course'
 
 const route = useRoute()
 const content = ref(null)
@@ -165,11 +169,11 @@ const typeOptions = [
 ]
 
 function statusText(status) {
-  return { 0: '草稿', 1: '已发布', 2: '已下架' }[status] || '未知'
+  return { 0: '草稿', 1: '已发布', 2: '已下架', 3: '待审核', 4: '已驳回' }[status] || '未知'
 }
 
 function statusColor(status) {
-  return { 0: 'orange', 1: 'green', 2: 'default' }[status] || 'default'
+  return { 0: 'orange', 1: 'green', 2: 'default', 3: 'blue', 4: 'red' }[status] || 'default'
 }
 
 function typeText(type) {
@@ -296,10 +300,10 @@ async function removeLesson(lesson) {
   }
 }
 
-async function publish() {
+async function submitReview() {
   try {
-    await publishCourse(route.params.id)
-    message.success('课程已发布')
+    await submitCourseReview(route.params.id)
+    message.success('已提交审核，请等待管理员处理')
     fetchContent()
   } catch (e) {
     // 错误提示已由拦截器处理

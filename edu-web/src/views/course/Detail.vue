@@ -154,6 +154,21 @@
               <li><CheckCircleFilled /> 支持随时继续学习</li>
             </ul>
           </div>
+
+          <router-link
+            v-if="course.teacherId"
+            :to="`/instructor/${course.teacherId}`"
+            class="teacher-card"
+          >
+            <a-avatar :size="48" :src="course.teacherAvatar || undefined" class="teacher-avatar">
+              {{ (course.teacherName || 'T').charAt(0) }}
+            </a-avatar>
+            <div class="teacher-copy">
+              <span>授课讲师</span>
+              <strong>{{ course.teacherName || '云课堂讲师' }}</strong>
+              <p>查看讲师主页 <ArrowRightOutlined /></p>
+            </div>
+          </router-link>
         </aside>
       </div>
 
@@ -192,6 +207,7 @@ import { message } from 'ant-design-vue'
 import DOMPurify from 'dompurify'
 import {
   AppstoreOutlined,
+  ArrowRightOutlined,
   BarChartOutlined,
   BgColorsOutlined,
   CheckCircleFilled,
@@ -822,6 +838,56 @@ onMounted(fetchDetail)
 
 .perks .anticon {
   color: #10b981;
+}
+
+.teacher-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 18px;
+  padding: 16px 18px;
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  box-shadow: var(--shadow-sm);
+  transition: border-color 0.2s ease, transform 0.2s ease;
+}
+
+.teacher-card:hover {
+  border-color: var(--brand-200);
+  transform: translateY(-1px);
+}
+
+.teacher-avatar {
+  flex-shrink: 0;
+  background: linear-gradient(135deg, #6366f1, #a855f7);
+  color: #fff;
+  font-weight: 700;
+}
+
+.teacher-copy {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.teacher-copy span {
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  color: var(--text-3);
+  text-transform: uppercase;
+}
+
+.teacher-copy strong {
+  font-size: 15px;
+  font-weight: 750;
+  color: var(--text-1);
+}
+
+.teacher-copy p {
+  font-size: 12px;
+  color: var(--brand-600);
 }
 
 .loading-wrap {

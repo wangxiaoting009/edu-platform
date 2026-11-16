@@ -29,7 +29,8 @@ public enum ResultCode {
     NO_PERMISSION(2004, "无操作权限"),
     ALREADY_ENROLLED(2005, "已经报名过该课程"),
     NOT_ENROLLED(2006, "请先报名该课程"),
-    CONTENT_EMPTY(2007, "请先添加章节和课时");
+    CONTENT_EMPTY(2007, "请先添加章节和课时"),
+    COURSE_STATUS_INVALID(2008, "当前课程状态不支持该操作");
 
     private final int code;
     private final String message;

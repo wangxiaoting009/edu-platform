@@ -24,6 +24,43 @@
 
         <div class="header-actions">
           <template v-if="userStore.isLoggedIn">
+            <a-dropdown placement="bottomRight" trigger="click" @openChange="onNoticeOpen">
+              <button class="bell-trigger" title="消息通知">
+                <a-badge :count="unreadCount" :offset="[4, -4]" size="small">
+                  <BellOutlined class="bell-icon" />
+                </a-badge>
+              </button>
+              <template #overlay>
+                <div class="notice-pop">
+                  <header class="notice-pop-head">
+                    <strong>消息通知</strong>
+                    <a @click="goNotifications">查看全部</a>
+                  </header>
+                  <a-empty
+                    v-if="!latestNotices.length"
+                    description="暂无消息"
+                    class="notice-empty"
+                  />
+                  <div v-else class="notice-pop-list">
+                    <div
+                      v-for="notice in latestNotices"
+                      :key="notice.id"
+                      class="notice-pop-item"
+                      :class="{ unread: !notice.read }"
+                      @click="openNotice(notice)"
+                    >
+                      <span class="notice-dot" :class="{ active: !notice.read }"></span>
+                      <div class="notice-copy">
+                        <strong>{{ notice.title }}</strong>
+                        <p>{{ notice.content }}</p>
+                        <span class="notice-time">{{ formatNoticeTime(notice.createTime) }}</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </template>
+            </a-dropdown>
+
             <a-dropdown placement="bottomRight">
               <button class="user-trigger">
                 <a-avatar :size="34" :src="userStore.user?.avatar || undefined" class="user-avatar">
@@ -43,10 +80,13 @@
                   <a-menu-item key="favorites" @click="router.push('/my/favorites')">
                     <HeartOutlined /> 我的收藏
                   </a-menu-item>
-                  <a-menu-item v-if="userStore.isTeacher" key="teacher" @click="router.push('/teacher/courses')">
+                  <a-menu-item key="notifications" @click="router.push('/notifications')">
+                    <BellOutlined /> 消息通知
+                  </a-menu-item>
+                  <a-menu-item v-if="userStore.isTeacher" key="teacher" @click="router.push('/teacher')">
                     <SolutionOutlined /> 教师工作台
                   </a-menu-item>
-                  <a-menu-item v-if="userStore.isAdmin" key="admin" @click="router.push('/admin/users')">
+                  <a-menu-item v-if="userStore.isAdmin" key="admin" @click="router.push('/admin')">
                     <SettingOutlined /> 管理后台
                   </a-menu-item>
                   <a-menu-divider />
@@ -133,10 +173,11 @@
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
   ArrowUpOutlined,
+  BellOutlined,
   BookOutlined,
   DownOutlined,
   GithubOutlined,
@@ -151,10 +192,18 @@ import {
   WechatOutlined
 } from '@ant-design/icons-vue'
 import { useUserStore } from '../store/user'
+import {
+  getUnreadCount,
+  listNotifications,
+  markNotificationRead
+} from '../api/notification'
 
 const route = useRoute()
 const router = useRouter()
 const userStore = useUserStore()
+
+const unreadCount = ref(0)
+const latestNotices = ref([])
 
 const navItems = computed(() => {
   const items = [
@@ -162,8 +211,8 @@ const navItems = computed(() => {
     { label: '课程中心', path: '/courses' }
   ]
   if (userStore.isLoggedIn) items.push({ label: '我的课程', path: '/my/courses' })
-  if (userStore.isTeacher) items.push({ label: '教师工作台', path: '/teacher/courses' })
-  if (userStore.isAdmin) items.push({ label: '管理后台', path: '/admin/users' })
+  if (userStore.isTeacher) items.push({ label: '教师工作台', path: '/teacher' })
+  if (userStore.isAdmin) items.push({ label: '管理后台', path: '/admin' })
   return items
 })
 
@@ -180,8 +229,74 @@ function isActive(item) {
   if (item.path === '/my/courses') {
     return route.path.startsWith('/my/') || route.path.startsWith('/learn/')
   }
+  if (item.path === '/teacher') {
+    return route.path === '/teacher' || route.path.startsWith('/teacher/')
+  }
+  if (item.path === '/admin') {
+    return route.path === '/admin' || route.path.startsWith('/admin/')
+  }
   return route.path.startsWith(item.path)
 }
+
+async function fetchUnread() {
+  if (!userStore.isLoggedIn) return
+  try {
+    const res = await getUnreadCount()
+    unreadCount.value = Number(res.data) || 0
+  } catch (e) {
+    // 忽略未读数失败，不影响页面
+  }
+}
+
+async function fetchLatestNotices() {
+  if (!userStore.isLoggedIn) return
+  try {
+    const res = await listNotifications({ page: 1, size: 5 })
+    latestNotices.value = res.data.records || []
+    unreadCount.value = latestNotices.value.filter(item => !item.read).length || unreadCount.value
+  } catch (e) {
+    // 忽略通知加载失败
+  }
+}
+
+function onNoticeOpen(open) {
+  if (open) {
+    fetchLatestNotices()
+    fetchUnread()
+  }
+}
+
+async function openNotice(notice) {
+  if (!notice.read) {
+    try {
+      await markNotificationRead(notice.id)
+      notice.read = true
+      unreadCount.value = Math.max(0, unreadCount.value - 1)
+    } catch (e) {
+      // 忽略标记失败
+    }
+  }
+  if (notice.link) router.push(notice.link)
+}
+
+function goNotifications() {
+  router.push('/notifications')
+}
+
+function formatNoticeTime(value) {
+  return value ? String(value).replace('T', ' ').slice(5, 16) : ''
+}
+
+watch(
+  () => route.path,
+  () => {
+    if (userStore.isLoggedIn) fetchUnread()
+  }
+)
+
+onMounted(() => {
+  if (userStore.isLoggedIn) fetchUnread()
+})
 
 async function handleLogout() {
   await userStore.logout()
@@ -330,6 +445,123 @@ function backToTop() {
 
 .chev {
   font-size: 10px;
+  color: var(--text-3);
+}
+
+.bell-trigger {
+  width: 40px;
+  height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--text-2);
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.bell-trigger:hover {
+  color: var(--brand-600);
+  border-color: var(--brand-200);
+  background: var(--brand-50);
+}
+
+.bell-icon {
+  font-size: 16px;
+}
+
+.notice-pop {
+  width: 340px;
+  padding: 6px;
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: 0 24px 60px -30px rgba(15, 23, 42, 0.4);
+}
+
+.notice-pop-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.notice-pop-head strong {
+  font-size: 13px;
+}
+
+.notice-pop-head a {
+  font-size: 12px;
+  color: var(--brand-600);
+}
+
+.notice-empty {
+  padding: 24px 0;
+  margin: 0;
+}
+
+.notice-pop-list {
+  max-height: 340px;
+  overflow: auto;
+}
+
+.notice-pop-item {
+  display: flex;
+  gap: 10px;
+  padding: 11px 12px;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.notice-pop-item:hover {
+  background: #f8fafc;
+}
+
+.notice-pop-item.unread {
+  background: #f7f5ff;
+}
+
+.notice-dot {
+  width: 7px;
+  height: 7px;
+  margin-top: 6px;
+  border-radius: 50%;
+  background: #e2e8f0;
+  flex-shrink: 0;
+}
+
+.notice-dot.active {
+  background: var(--brand-500);
+}
+
+.notice-copy {
+  min-width: 0;
+}
+
+.notice-copy strong {
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.notice-copy p {
+  margin-top: 3px;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--text-3);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.notice-time {
+  display: block;
+  margin-top: 4px;
+  font-size: 11px;
   color: var(--text-3);
 }
 

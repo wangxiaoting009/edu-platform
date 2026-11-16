@@ -35,3 +35,19 @@ export function updateLesson(id, data) {
 export function deleteLesson(id) {
   return request.delete(`/teacher/lesson/${id}`)
 }
+
+export function getTeacherDashboard() {
+  return request.get('/teacher/dashboard')
+}
+
+export function getTeacherProfile() {
+  return request.get('/teacher/profile')
+}
+
+export function updateTeacherProfile(data) {
+  return request.put('/teacher/profile', data)
+}
+
+export function submitCourseReview(id) {
+  return request.put(`/course/${id}/submit`)
+}

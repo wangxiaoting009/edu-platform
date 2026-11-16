@@ -60,10 +60,16 @@ const routes = [
         meta: { title: '个人中心' }
       },
       {
+        path: 'teacher',
+        name: 'TeacherDashboard',
+        component: () => import('../views/teacher/Dashboard.vue'),
+        meta: { requiresTeacher: true, title: '教师工作台' }
+      },
+      {
         path: 'teacher/courses',
         name: 'TeacherCourses',
         component: () => import('../views/teacher/CourseList.vue'),
-        meta: { requiresTeacher: true, title: '教师工作台' }
+        meta: { requiresTeacher: true, title: '课程管理' }
       },
       {
         path: 'teacher/course/:id/content',
@@ -73,14 +79,33 @@ const routes = [
       },
       {
         path: 'admin',
-        redirect: '/admin/users',
-        meta: { requiresAdmin: true }
+        name: 'AdminDashboard',
+        component: () => import('../views/admin/Dashboard.vue'),
+        meta: { requiresAdmin: true, title: '平台概览' }
       },
       {
         path: 'admin/users',
         name: 'AdminUsers',
         component: () => import('../views/admin/UserList.vue'),
         meta: { requiresAdmin: true, title: '用户管理' }
+      },
+      {
+        path: 'admin/courses',
+        name: 'AdminCourses',
+        component: () => import('../views/admin/CourseAudit.vue'),
+        meta: { requiresAdmin: true, title: '课程审核' }
+      },
+      {
+        path: 'instructor/:id',
+        name: 'Instructor',
+        component: () => import('../views/instructor/Detail.vue'),
+        meta: { title: '讲师主页' }
+      },
+      {
+        path: 'notifications',
+        name: 'Notifications',
+        component: () => import('../views/notification/List.vue'),
+        meta: { title: '消息通知' }
       },
       {
         path: ':pathMatch(.*)*',

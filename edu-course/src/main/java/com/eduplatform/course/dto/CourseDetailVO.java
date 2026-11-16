@@ -10,6 +10,7 @@ public class CourseDetailVO {
     private Long id;
     private Long teacherId;
     private String teacherName;
+    private String teacherAvatar;
     private Long categoryId;
     private String categoryName;
     private String name;

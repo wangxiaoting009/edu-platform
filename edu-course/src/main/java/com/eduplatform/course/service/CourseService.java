@@ -1,6 +1,7 @@
 package com.eduplatform.course.service;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.eduplatform.common.exception.BusinessException;
 import com.eduplatform.common.exception.ResultCode;
@@ -8,11 +9,15 @@ import com.eduplatform.course.dto.CourseCreateRequest;
 import com.eduplatform.course.dto.CourseDetailVO;
 import com.eduplatform.course.entity.*;
 import com.eduplatform.course.mapper.*;
+import com.eduplatform.system.dto.UserBriefVO;
+import com.eduplatform.system.service.NotificationService;
+import com.eduplatform.system.service.UserBriefService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -36,6 +41,8 @@ public class CourseService {
     private final CourseReviewMapper reviewMapper;
     private final EnrollmentService enrollmentService;
     private final FavoriteService favoriteService;
+    private final NotificationService notificationService;
+    private final UserBriefService userBriefService;
 
     public Page<CourseInfo> listCourses(int page, int size, Long categoryId, String keyword, String sort,
                                         String priceType, Integer difficulty) {
@@ -92,6 +99,11 @@ public class CourseService {
         CourseDetailVO vo = new CourseDetailVO();
         vo.setId(course.getId());
         vo.setTeacherId(course.getTeacherId());
+        UserBriefVO teacher = userBriefService.getBrief(course.getTeacherId());
+        if (teacher != null) {
+            vo.setTeacherName(teacher.getNickname() != null ? teacher.getNickname() : teacher.getUsername());
+            vo.setTeacherAvatar(teacher.getAvatar());
+        }
         vo.setCategoryId(course.getCategoryId());
         vo.setName(course.getName());
         vo.setSubtitle(course.getSubtitle());
@@ -204,6 +216,34 @@ public class CourseService {
         }
         course.setStatus(1);
         courseMapper.updateById(course);
+    }
+
+    /**
+     * 教师提交课程审核（管理员可直接发布，不走审核）
+     */
+    @Transactional
+    public void submitForReview(Long id, Long teacherId, boolean admin) {
+        CourseInfo course = requireManageable(id, teacherId, admin);
+        Integer status = course.getStatus();
+        if (Integer.valueOf(1).equals(status) || Integer.valueOf(3).equals(status)) {
+            throw new BusinessException(ResultCode.COURSE_STATUS_INVALID);
+        }
+        Long chapters = chapterMapper.selectCount(new LambdaQueryWrapper<CourseChapter>()
+                .eq(CourseChapter::getCourseId, id));
+        Long lessons = lessonMapper.selectCount(new LambdaQueryWrapper<CourseLesson>()
+                .eq(CourseLesson::getCourseId, id));
+        if (chapters == null || chapters == 0 || lessons == null || lessons == 0) {
+            throw new BusinessException(ResultCode.CONTENT_EMPTY);
+        }
+        courseMapper.update(null, new UpdateWrapper<CourseInfo>()
+                .eq("id", id)
+                .set("status", 3)
+                .set("submit_time", LocalDateTime.now())
+                .set("review_note", null));
+        notificationService.notifyAdmins("COURSE_AUDIT",
+                "有新的课程待审核",
+                "《" + course.getName() + "》已提交审核，请及时处理。",
+                "/admin/courses");
     }
 
     public void unpublishCourse(Long id, Long teacherId, boolean admin) {

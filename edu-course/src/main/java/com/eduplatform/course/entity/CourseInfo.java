@@ -37,6 +37,15 @@ public class CourseInfo {
 
     private Integer status;
 
+    /**
+     * 审核意见（驳回时填写）
+     */
+    private String reviewNote;
+
+    private LocalDateTime submitTime;
+
+    private LocalDateTime reviewTime;
+
     private Integer studentCount;
 
     private BigDecimal rating;

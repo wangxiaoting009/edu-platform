@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" width="800" height="450" role="img" aria-label="GO">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0891b2"/>
+      <stop offset="1" stop-color="#0f766e"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="78%" cy="10%" r="72%">
+      <stop offset="0" stop-color="#fff" stop-opacity=".34"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M40 0H0V40" fill="none" stroke="#fff" stroke-opacity=".08"/>
+    </pattern>
+  </defs>
+  <rect width="800" height="450" fill="url(#bg)"/>
+  <rect width="800" height="450" fill="url(#grid)"/>
+  <rect width="800" height="450" fill="url(#glow)"/>
+  <circle cx="700" cy="88" r="150" fill="#fff" opacity=".07"/>
+  <circle cx="84" cy="426" r="178" fill="#000" opacity=".14"/>
+  <text x="56" y="66" fill="#fff" font-family="Inter, Arial, sans-serif" font-size="13" letter-spacing="4" opacity=".78">GO · MICROSERVICE</text>
+  <text x="56" y="116" fill="#fff" font-family="Inter, Arial, sans-serif" font-size="28" font-weight="700" letter-spacing="1" opacity=".96">GO</text>
+  <g transform="translate(590 250)" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity=".9">
+    <circle cx="0" cy="0" r="62"/>
+    <circle cx="-22" cy="-14" r="7" fill="#fff" stroke="none"/>
+    <circle cx="22" cy="-14" r="7" fill="#fff" stroke="none"/>
+    <path d="M-26 22c14 12 38 12 52 0"/>
+    <path d="M-86 -46h26M-92 -22h30M-80 2h24"/>
+  </g>
+  <text x="744" y="410" text-anchor="end" fill="#fff" font-family="Inter, Arial, sans-serif" font-size="108" font-weight="800" opacity=".12">15</text>
+</svg>

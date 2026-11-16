@@ -63,7 +63,19 @@ public class CourseController {
     @PreAuthorize("hasAnyRole('TEACHER','ADMIN')")
     public R<Void> publish(@PathVariable Long id,
                            @AuthenticationPrincipal LoginUser loginUser) {
-        courseService.publishCourse(id, loginUser.getUserId(), isAdmin(loginUser));
+        if (isAdmin(loginUser)) {
+            courseService.publishCourse(id, loginUser.getUserId(), true);
+        } else {
+            courseService.submitForReview(id, loginUser.getUserId(), false);
+        }
+        return R.ok();
+    }
+
+    @PutMapping("/{id}/submit")
+    @PreAuthorize("hasAnyRole('TEACHER','ADMIN')")
+    public R<Void> submit(@PathVariable Long id,
+                          @AuthenticationPrincipal LoginUser loginUser) {
+        courseService.submitForReview(id, loginUser.getUserId(), isAdmin(loginUser));
         return R.ok();
     }
 

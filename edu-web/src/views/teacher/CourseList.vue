@@ -4,9 +4,12 @@
       <div>
         <span class="eyebrow">TEACHER STUDIO</span>
         <h2 class="section-title">教师工作台</h2>
-        <p class="section-sub">管理你的课程、章节与课时，发布后即可被学员看到</p>
+        <p class="section-sub">管理你的课程、章节与课时，提交审核通过后即可被学员看到</p>
       </div>
-      <a-button type="primary" size="large" @click="openCreate">新建课程</a-button>
+      <a-space>
+        <a-button @click="$router.push('/teacher')">数据看板</a-button>
+        <a-button type="primary" size="large" @click="openCreate">新建课程</a-button>
+      </a-space>
     </div>
 
     <a-table
@@ -20,6 +23,13 @@
         <template v-if="column.key === 'name'">
           <div style="font-weight: 500">{{ record.name }}</div>
           <div style="color: #999; font-size: 12px">{{ record.subtitle || '暂无副标题' }}</div>
+          <a-tag
+            v-if="record.status === 4 && record.reviewNote"
+            color="red"
+            style="margin-top: 6px; white-space: normal; height: auto; line-height: 1.6"
+          >
+            驳回原因：{{ record.reviewNote }}
+          </a-tag>
         </template>
         <template v-else-if="column.key === 'status'">
           <a-tag :color="statusColor(record.status)">{{ statusText(record.status) }}</a-tag>
@@ -34,8 +44,18 @@
           <a-space>
             <a-button size="small" type="link" @click="manageContent(record)">内容</a-button>
             <a-button size="small" type="link" @click="openEdit(record)">编辑</a-button>
-            <a-button v-if="record.status !== 1" size="small" type="link" @click="publish(record)">发布</a-button>
-            <a-button v-else size="small" type="link" @click="unpublish(record)">下架</a-button>
+            <a-button
+              v-if="[0, 2, 4].includes(record.status)"
+              size="small"
+              type="link"
+              @click="submitReview(record)"
+            >
+              提交审核
+            </a-button>
+            <a-tag v-else-if="record.status === 3" color="blue" style="margin: 0">审核中</a-tag>
+            <a-button v-else-if="record.status === 1" size="small" type="link" @click="unpublish(record)">
+              下架
+            </a-button>
             <a-popconfirm title="删除后章节和课时也会被删除，确定吗？" @confirm="remove(record)">
               <a-button size="small" type="link" danger>删除</a-button>
             </a-popconfirm>
@@ -110,11 +130,10 @@
 import { ref, reactive, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { message } from 'ant-design-vue'
-import { listTeacherCourses, getTeacherCourse } from '../../api/teacher'
+import { listTeacherCourses, getTeacherCourse, submitCourseReview } from '../../api/teacher'
 import {
   createCourse,
   updateCourse,
-  publishCourse,
   unpublishCourse,
   deleteCourse,
   getCategoryTree
@@ -160,11 +179,11 @@ const form = reactive({
 })
 
 function statusText(status) {
-  return { 0: '草稿', 1: '已发布', 2: '已下架' }[status] || '未知'
+  return { 0: '草稿', 1: '已发布', 2: '已下架', 3: '待审核', 4: '已驳回' }[status] || '未知'
 }
 
 function statusColor(status) {
-  return { 0: 'orange', 1: 'green', 2: 'default' }[status] || 'default'
+  return { 0: 'orange', 1: 'green', 2: 'default', 3: 'blue', 4: 'red' }[status] || 'default'
 }
 
 function formatTime(value) {
@@ -273,10 +292,10 @@ async function submitCourse() {
   }
 }
 
-async function publish(record) {
+async function submitReview(record) {
   try {
-    await publishCourse(record.id)
-    message.success('课程已发布')
+    await submitCourseReview(record.id)
+    message.success('已提交审核，请等待管理员处理')
     fetchCourses()
   } catch (e) {
     // 错误提示已由拦截器处理（例如未添加章节/课时）
