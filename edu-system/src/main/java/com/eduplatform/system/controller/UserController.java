@@ -24,7 +24,7 @@ public class UserController {
     }
 
     @PutMapping("/profile")
-    public R<Void> updateProfile(@RequestBody UpdateProfileRequest request) {
+    public R<Void> updateProfile(@Valid @RequestBody UpdateProfileRequest request) {
         userService.updateProfile(request);
         return R.ok();
     }
