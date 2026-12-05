@@ -29,7 +29,7 @@
       :loading="loading"
       :pagination="false"
       row-key="id"
-      :scroll="{ x: 900 }"
+      :scroll="{ x: 1120 }"
     >
       <template #bodyCell="{ column, record }">
         <template v-if="column.key === 'course'">
@@ -91,10 +91,10 @@ const statusOptions = [
 ]
 
 const columns = [
-  { title: '订单', dataIndex: 'orderNo', key: 'orderNo', width: 190 },
-  { title: '用户', key: 'user', width: 120 },
-  { title: '课程', key: 'course' },
-  { title: '金额', key: 'amount', width: 100 },
+  { title: '订单', dataIndex: 'orderNo', key: 'orderNo', width: 200 },
+  { title: '用户', key: 'user', width: 130 },
+  { title: '课程', key: 'course', width: 280 },
+  { title: '金额', key: 'amount', width: 110 },
   { title: '状态', key: 'status', width: 100 },
   { title: '创建时间', key: 'createTime', width: 160 },
   { title: '支付时间', key: 'payTime', width: 160 }
@@ -146,6 +146,10 @@ onMounted(fetchOrders)
   display: flex;
   align-items: center;
   gap: 12px;
+}
+
+.course-cell strong {
+  white-space: nowrap;
 }
 
 .thumb {
