@@ -1,6 +1,7 @@
 package com.eduplatform.course.service;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.eduplatform.course.dto.AdminDashboardVO;
 import com.eduplatform.course.dto.CourseStatVO;
@@ -170,20 +171,25 @@ public class DashboardService {
         return total.divide(BigDecimal.valueOf(ratings.size()), 1, RoundingMode.HALF_UP);
     }
 
+    /**
+     * 按天统计报名人数。直接让数据库 GROUP BY，避免把明细全部查回内存。
+     */
     private List<DailyCountVO> enrollmentTrend(List<Long> courseIds) {
         LocalDate start = LocalDate.now().minusDays(TREND_DAYS - 1);
         List<DailyCountVO> trend = emptyTrend();
-        LambdaQueryWrapper<CourseEnrollment> wrapper = new LambdaQueryWrapper<CourseEnrollment>()
-                .ge(CourseEnrollment::getEnrollTime, start.atStartOfDay());
-        if (courseIds != null) {
-            wrapper.in(CourseEnrollment::getCourseId, courseIds);
+
+        QueryWrapper<CourseEnrollment> wrapper = new QueryWrapper<>();
+        wrapper.select("DATE_FORMAT(enroll_time, '%Y-%m-%d') AS `date`", "COUNT(*) AS `count`")
+                .ge("enroll_time", start.atStartOfDay());
+        if (courseIds != null && !courseIds.isEmpty()) {
+            wrapper.in("course_id", courseIds);
         }
-        List<CourseEnrollment> enrollments = enrollmentMapper.selectList(wrapper);
-        Map<String, Long> counted = enrollments.stream()
-                .filter(enrollment -> enrollment.getEnrollTime() != null)
-                .collect(Collectors.groupingBy(
-                        enrollment -> enrollment.getEnrollTime().toLocalDate().toString(),
-                        Collectors.counting()));
+        wrapper.groupBy("DATE_FORMAT(enroll_time, '%Y-%m-%d')");
+
+        Map<String, Long> counted = enrollmentMapper.selectMaps(wrapper).stream()
+                .collect(Collectors.toMap(
+                        row -> String.valueOf(row.get("date")),
+                        row -> ((Number) row.get("count")).longValue()));
         trend.forEach(item -> item.setCount(counted.getOrDefault(item.getDate(), 0L)));
         return trend;
     }

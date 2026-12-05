@@ -180,6 +180,7 @@ docker compose down -v       # 同时删除数据库数据卷（谨慎）
   - `V9__course_audit_and_notifications.sql`：课程审核字段、站内通知表、教师演示账号与草稿课程
   - `V10__course_order.sql`：课程订单表（模拟支付）
   - `V11__login_security.sql`：登录失败计数、账号锁定、Token 版本号
+  - `V12__performance_indexes.sql`：课程列表、教师课程、评价、报名趋势的复合索引
 - 启动时自动执行；`spring.flyway.baseline-on-migrate=true` 兼容已有数据库
   - 空库：依次执行全部迁移
   - 已有库：从上次版本继续执行（脚本均为幂等写法）
