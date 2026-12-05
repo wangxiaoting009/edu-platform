@@ -19,6 +19,7 @@ import java.time.LocalDateTime;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -72,6 +73,7 @@ class AuthServiceTest {
                 () -> authService.login(request("whatever")));
 
         assertEquals(ResultCode.PASSWORD_ERROR.getCode(), exception.getCode());
+        verify(passwordEncoder).matches("whatever", "$2a$10$LuGDLXQKcKeYjaQ1cqifguZ6TtnX50JGAheIlNudHUm83OopzjDha");
     }
 
     @Test

@@ -62,11 +62,17 @@ public class JwtUtil {
     }
 
     public boolean validateToken(String token) {
+        return parseTokenOrNull(token) != null;
+    }
+
+    /**
+     * 解析一次即可拿到全部 claims，避免每个请求重复验签。
+     */
+    public Claims parseTokenOrNull(String token) {
         try {
-            parseToken(token);
-            return true;
+            return parseToken(token);
         } catch (JwtException | IllegalArgumentException e) {
-            return false;
+            return null;
         }
     }
 

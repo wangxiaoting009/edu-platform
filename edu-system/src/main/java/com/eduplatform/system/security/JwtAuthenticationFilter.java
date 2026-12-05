@@ -2,6 +2,7 @@ package com.eduplatform.system.security;
 
 import com.eduplatform.system.entity.SysUser;
 import com.eduplatform.system.mapper.SysUserMapper;
+import io.jsonwebtoken.Claims;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -34,14 +35,15 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response,
                                     FilterChain filterChain) throws ServletException, IOException {
         String token = getTokenFromRequest(request);
+        Claims claims = StringUtils.hasText(token) ? jwtUtil.parseTokenOrNull(token) : null;
 
-        if (StringUtils.hasText(token) && jwtUtil.validateToken(token)) {
-            Long userId = jwtUtil.getUserIdFromToken(token);
-            SysUser user = userMapper.selectById(userId);
+        if (claims != null) {
+            Long userId = claims.get("userId", Long.class);
+            SysUser user = userId != null ? userMapper.selectById(userId) : null;
 
             if (user != null && Integer.valueOf(USER_ENABLED).equals(user.getStatus())) {
                 int currentVersion = user.getTokenVersion() != null ? user.getTokenVersion() : 0;
-                Integer tokenVersion = jwtUtil.getTokenVersion(token);
+                Integer tokenVersion = claims.get("ver", Integer.class);
 
                 if (tokenVersion != null && tokenVersion == currentVersion) {
                     List<SimpleGrantedAuthority> authorities = List.of(

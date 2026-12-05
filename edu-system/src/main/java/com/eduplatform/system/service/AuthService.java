@@ -27,6 +27,13 @@ public class AuthService {
     private static final int LOCK_MINUTES = 10;
     private static final int USER_DISABLED = 0;
 
+    /**
+     * 用户不存在时也跑一次 BCrypt 比对，避免通过响应时间枚举用户名。
+     * 该哈希仅用于占位，不对应任何有效账号。
+     */
+    private static final String DUMMY_PASSWORD_HASH =
+            "$2a$10$LuGDLXQKcKeYjaQ1cqifguZ6TtnX50JGAheIlNudHUm83OopzjDha";
+
     private final SysUserMapper userMapper;
     private final PasswordEncoder passwordEncoder;
     private final JwtUtil jwtUtil;
@@ -38,7 +45,8 @@ public class AuthService {
         LocalDateTime now = LocalDateTime.now();
 
         if (user == null) {
-            // 不区分“用户不存在”和“密码错误”，避免用户名枚举
+            // 不区分“用户不存在”和“密码错误”，并保持与真实校验接近的耗时
+            passwordEncoder.matches(request.getPassword(), DUMMY_PASSWORD_HASH);
             throw new BusinessException(ResultCode.PASSWORD_ERROR);
         }
         if (user.getLockUntil() != null && user.getLockUntil().isAfter(now)) {
