@@ -205,6 +205,40 @@ npm run build
 
 当前测试覆盖：报名/取消/重复报名、付费课程支付校验、订单创建/支付/取消、学习进度完成判定、课程审核通过/驳回、教师权限与课程统计、管理端角色/状态/重置密码。
 
+### 一键构建（可选）
+
+```powershell
+.\scripts\build.ps1              # 后端测试 + 前端打包
+.\scripts\build.ps1 -SkipTests   # 跳过测试，只打包
+.\scripts\build.ps1 -BackendOnly # 只构建后端
+.\scripts\build.ps1 -LocalRepo   # 遇到 .m2 写入被拒时使用
+```
+
+脚本会自动定位项目自带的 JDK 26，并把 `TMP`/`TEMP` 指到项目内 `.build-tmp`。
+
+### 构建常见问题：AccessDeniedException
+
+如果命令行构建报：
+
+- 后端：`java.nio.file.AccessDeniedException: C:\Users\<你>\.m2\repository\...`
+- 前端：`remove C:\Users\<你>\AppData\Local\Temp\esbuild-...: Access is denied`
+
+说明当前终端的 Java / Node 进程被系统策略限制，只能写入项目目录。用下面的命令把 Maven 仓库也放到项目内即可：
+
+```powershell
+.\scripts\build.ps1 -LocalRepo
+```
+
+`.m2repo/`、`.mvn-settings-local.xml`、`.build-tmp/` 均已加入 `.gitignore`，不会污染仓库。
+
+### 查看 SQL 日志
+
+默认配置不打印 SQL（减少控制台噪音）。需要调试 SQL 时使用 `dev` profile：
+
+```powershell
+.\mvnw.cmd spring-boot:run -pl edu-admin -am "-Dspring-boot.run.profiles=dev"
+```
+
 ## 权限模型
 
 | 角色 | 能力 |
