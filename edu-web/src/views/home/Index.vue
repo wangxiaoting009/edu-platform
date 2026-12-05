@@ -105,6 +105,8 @@
               v-if="item.coverImage"
               :src="item.coverImage"
               :alt="item.courseName"
+              loading="lazy"
+              decoding="async"
               class="continue-img"
             />
             <component v-else :is="continueIcon(item)" />

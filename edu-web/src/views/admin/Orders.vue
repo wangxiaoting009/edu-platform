@@ -34,7 +34,7 @@
       <template #bodyCell="{ column, record }">
         <template v-if="column.key === 'course'">
           <div class="course-cell">
-            <img v-if="record.coverImage" :src="record.coverImage" :alt="record.courseName" class="thumb" />
+            <img v-if="record.coverImage" :src="record.coverImage" :alt="record.courseName" loading="lazy" decoding="async" class="thumb" />
             <div>
               <strong>{{ record.courseName }}</strong>
               <p>课程 #{{ record.courseId }}</p>

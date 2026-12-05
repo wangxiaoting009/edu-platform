@@ -34,6 +34,8 @@
               v-if="item.coverImage"
               :src="item.coverImage"
               :alt="item.courseName"
+              loading="lazy"
+              decoding="async"
               class="fav-cover-img"
             />
             <template v-else>

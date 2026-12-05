@@ -202,7 +202,7 @@
       >
         <div v-if="course" class="order-box">
           <div class="order-course">
-            <img v-if="course.coverImage" :src="course.coverImage" :alt="course.name" />
+            <img v-if="course.coverImage" :src="course.coverImage" :alt="course.name" loading="lazy" decoding="async" />
             <div>
               <strong>{{ course.name }}</strong>
               <p>{{ course.subtitle || '系统化课程，带你从入门到实战' }}</p>

@@ -84,7 +84,7 @@
           <template #bodyCell="{ column, record }">
             <template v-if="column.key === 'course'">
               <div class="course-cell">
-                <img v-if="record.coverImage" :src="record.coverImage" :alt="record.name" class="thumb" />
+                <img v-if="record.coverImage" :src="record.coverImage" :alt="record.name" loading="lazy" decoding="async" class="thumb" />
                 <div>
                   <strong>{{ record.name }}</strong>
                   <p>{{ record.subtitle || '暂无副标题' }}</p>

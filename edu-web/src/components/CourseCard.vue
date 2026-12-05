@@ -11,6 +11,8 @@
         v-if="course.coverImage"
         :src="course.coverImage"
         :alt="course.name"
+        loading="lazy"
+        decoding="async"
         class="cover-image"
       />
       <template v-else>
