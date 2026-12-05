@@ -56,8 +56,8 @@ public class LearningService {
             throw new BusinessException(ResultCode.COURSE_NOT_FOUND);
         }
 
-        boolean enrolled = enrollmentService.isEnrolled(userId, courseId);
         CourseEnrollment enrollment = userId != null ? enrollmentService.getEnrollment(userId, courseId) : null;
+        boolean enrolled = enrollmentService.isEnrolled(enrollment);
 
         List<CourseChapter> chapters = chapterMapper.selectList(new LambdaQueryWrapper<CourseChapter>()
                 .eq(CourseChapter::getCourseId, courseId)

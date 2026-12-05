@@ -108,7 +108,13 @@ public class EnrollmentService {
         if (userId == null) {
             return false;
         }
-        CourseEnrollment enrollment = getEnrollment(userId, courseId);
+        return isEnrolled(getEnrollment(userId, courseId));
+    }
+
+    /**
+     * 复用已查出的报名记录，避免调用方为拿状态再查一次库。
+     */
+    public boolean isEnrolled(CourseEnrollment enrollment) {
         return enrollment != null && Integer.valueOf(STATUS_ACTIVE).equals(enrollment.getStatus());
     }
 

@@ -95,8 +95,8 @@ public class CourseService {
             throw new BusinessException(ResultCode.COURSE_NOT_FOUND);
         }
 
-        boolean enrolled = enrollmentService.isEnrolled(userId, id);
         CourseEnrollment enrollment = userId != null ? enrollmentService.getEnrollment(userId, id) : null;
+        boolean enrolled = enrollmentService.isEnrolled(enrollment);
 
         CourseDetailVO vo = new CourseDetailVO();
         vo.setId(course.getId());
