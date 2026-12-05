@@ -1,6 +1,7 @@
 package com.eduplatform.system.service;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
 import com.eduplatform.common.exception.BusinessException;
 import com.eduplatform.common.exception.ResultCode;
 import com.eduplatform.system.dto.LoginRequest;
@@ -19,6 +20,13 @@ import java.time.LocalDateTime;
 @RequiredArgsConstructor
 public class AuthService {
 
+    /**
+     * 连续失败 5 次锁定 10 分钟
+     */
+    private static final int MAX_LOGIN_FAIL = 5;
+    private static final int LOCK_MINUTES = 10;
+    private static final int USER_DISABLED = 0;
+
     private final SysUserMapper userMapper;
     private final PasswordEncoder passwordEncoder;
     private final JwtUtil jwtUtil;
@@ -27,21 +35,30 @@ public class AuthService {
         SysUser user = userMapper.selectOne(
                 new LambdaQueryWrapper<SysUser>().eq(SysUser::getUsername, request.getUsername())
         );
+        LocalDateTime now = LocalDateTime.now();
 
         if (user == null) {
-            throw new BusinessException(ResultCode.USER_NOT_FOUND);
+            // 不区分“用户不存在”和“密码错误”，避免用户名枚举
+            throw new BusinessException(ResultCode.PASSWORD_ERROR);
         }
-        if (user.getStatus() == 0) {
+        if (user.getLockUntil() != null && user.getLockUntil().isAfter(now)) {
+            throw new BusinessException(ResultCode.ACCOUNT_LOCKED);
+        }
+        if (Integer.valueOf(USER_DISABLED).equals(user.getStatus())) {
             throw new BusinessException(ResultCode.ACCOUNT_DISABLED);
         }
         if (!passwordEncoder.matches(request.getPassword(), user.getPassword())) {
-            throw new BusinessException(ResultCode.PASSWORD_ERROR);
+            throw loginFailure(user, now);
         }
 
-        user.setLastLoginTime(LocalDateTime.now());
-        userMapper.updateById(user);
+        userMapper.update(null, new UpdateWrapper<SysUser>()
+                .eq("id", user.getId())
+                .set("login_fail_count", 0)
+                .set("lock_until", null)
+                .set("last_login_time", now));
 
-        String token = jwtUtil.generateToken(user.getId(), user.getUsername(), user.getRole());
+        int tokenVersion = user.getTokenVersion() != null ? user.getTokenVersion() : 0;
+        String token = jwtUtil.generateToken(user.getId(), user.getUsername(), user.getRole(), tokenVersion);
 
         LoginResponse response = new LoginResponse();
         response.setToken(token);
@@ -51,6 +68,21 @@ public class AuthService {
         response.setRole(user.getRole());
         response.setAvatar(user.getAvatar());
         return response;
+    }
+
+    private BusinessException loginFailure(SysUser user, LocalDateTime now) {
+        int fails = (user.getLoginFailCount() != null ? user.getLoginFailCount() : 0) + 1;
+        if (fails >= MAX_LOGIN_FAIL) {
+            userMapper.update(null, new UpdateWrapper<SysUser>()
+                    .eq("id", user.getId())
+                    .set("login_fail_count", fails)
+                    .set("lock_until", now.plusMinutes(LOCK_MINUTES)));
+            return new BusinessException(ResultCode.ACCOUNT_LOCKED);
+        }
+        userMapper.update(null, new UpdateWrapper<SysUser>()
+                .eq("id", user.getId())
+                .set("login_fail_count", fails));
+        return new BusinessException(ResultCode.PASSWORD_ERROR);
     }
 
     public void register(RegisterRequest request) {
@@ -70,5 +102,17 @@ public class AuthService {
         user.setRole("STUDENT");
         user.setStatus(1);
         userMapper.insert(user);
+    }
+
+    /**
+     * 退出登录：递增 token 版本，使当前及此前签发的 token 立即失效。
+     */
+    public void logout(Long userId) {
+        if (userId == null) {
+            return;
+        }
+        userMapper.update(null, new UpdateWrapper<SysUser>()
+                .eq("id", userId)
+                .setSql("token_version = token_version + 1"));
     }
 }

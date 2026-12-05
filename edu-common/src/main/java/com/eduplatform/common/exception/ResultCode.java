@@ -21,6 +21,7 @@ public enum ResultCode {
     PASSWORD_ERROR(1003, "密码错误"),
     ACCOUNT_DISABLED(1004, "账号已被禁用"),
     CANNOT_MODIFY_SELF(1005, "不能修改自己的角色或状态"),
+    ACCOUNT_LOCKED(1006, "登录失败次数过多，账号已锁定，请稍后再试"),
 
     // 课程相关 2xxx
     COURSE_NOT_FOUND(2001, "课程不存在"),

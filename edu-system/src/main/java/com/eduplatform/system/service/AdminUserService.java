@@ -10,6 +10,7 @@ import com.eduplatform.system.mapper.SysUserMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
 import java.util.List;
@@ -55,6 +56,7 @@ public class AdminUserService {
         return result;
     }
 
+    @Transactional
     public void updateRole(Long userId, String role, Long currentUserId) {
         if (!ALLOWED_ROLES.contains(role)) {
             throw new BusinessException(ResultCode.BAD_REQUEST.getCode(), "角色不合法");
@@ -64,22 +66,34 @@ public class AdminUserService {
         }
         SysUser user = requireUser(userId);
         user.setRole(role);
+        bumpTokenVersion(user);
         userMapper.updateById(user);
     }
 
+    @Transactional
     public void updateStatus(Long userId, Integer status, Long currentUserId) {
         if (userId.equals(currentUserId)) {
             throw new BusinessException(ResultCode.CANNOT_MODIFY_SELF);
         }
         SysUser user = requireUser(userId);
         user.setStatus(status);
+        bumpTokenVersion(user);
         userMapper.updateById(user);
     }
 
+    @Transactional
     public void resetPassword(Long userId, String rawPassword) {
         SysUser user = requireUser(userId);
         user.setPassword(passwordEncoder.encode(rawPassword));
+        bumpTokenVersion(user);
         userMapper.updateById(user);
+    }
+
+    /**
+     * 角色/状态/密码变更后递增 token 版本，旧 token 立即失效。
+     */
+    private void bumpTokenVersion(SysUser user) {
+        user.setTokenVersion((user.getTokenVersion() != null ? user.getTokenVersion() : 0) + 1);
     }
 
     private SysUser requireUser(Long userId) {

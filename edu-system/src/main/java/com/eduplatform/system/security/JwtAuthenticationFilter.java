@@ -1,6 +1,7 @@
 package com.eduplatform.system.security;
 
-import com.eduplatform.common.exception.ResultCode;
+import com.eduplatform.system.entity.SysUser;
+import com.eduplatform.system.mapper.SysUserMapper;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -16,11 +17,18 @@ import org.springframework.web.filter.OncePerRequestFilter;
 import java.io.IOException;
 import java.util.List;
 
+/**
+ * 校验 JWT，并结合数据库中的用户状态与 token 版本号：
+ * 账号被禁用、修改密码/角色、主动退出后，旧 token 立即失效。
+ */
 @Component
 @RequiredArgsConstructor
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
+    private static final int USER_ENABLED = 1;
+
     private final JwtUtil jwtUtil;
+    private final SysUserMapper userMapper;
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response,
@@ -28,18 +36,23 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         String token = getTokenFromRequest(request);
 
         if (StringUtils.hasText(token) && jwtUtil.validateToken(token)) {
-            String username = jwtUtil.getUsernameFromToken(token);
             Long userId = jwtUtil.getUserIdFromToken(token);
-            String role = jwtUtil.getRoleFromToken(token);
+            SysUser user = userMapper.selectById(userId);
 
-            List<SimpleGrantedAuthority> authorities = List.of(
-                    new SimpleGrantedAuthority("ROLE_" + role)
-            );
+            if (user != null && Integer.valueOf(USER_ENABLED).equals(user.getStatus())) {
+                int currentVersion = user.getTokenVersion() != null ? user.getTokenVersion() : 0;
+                Integer tokenVersion = jwtUtil.getTokenVersion(token);
 
-            LoginUser loginUser = new LoginUser(userId, username, role);
-            UsernamePasswordAuthenticationToken authentication =
-                    new UsernamePasswordAuthenticationToken(loginUser, null, authorities);
-            SecurityContextHolder.getContext().setAuthentication(authentication);
+                if (tokenVersion != null && tokenVersion == currentVersion) {
+                    List<SimpleGrantedAuthority> authorities = List.of(
+                            new SimpleGrantedAuthority("ROLE_" + user.getRole())
+                    );
+                    LoginUser loginUser = new LoginUser(user.getId(), user.getUsername(), user.getRole());
+                    UsernamePasswordAuthenticationToken authentication =
+                            new UsernamePasswordAuthenticationToken(loginUser, null, authorities);
+                    SecurityContextHolder.getContext().setAuthentication(authentication);
+                }
+            }
         }
 
         filterChain.doFilter(request, response);

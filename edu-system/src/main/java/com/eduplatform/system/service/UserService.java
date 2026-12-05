@@ -12,6 +12,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @RequiredArgsConstructor
@@ -40,6 +41,7 @@ public class UserService {
         return user;
     }
 
+    @Transactional
     public void changePassword(ChangePasswordRequest request, Long userId) {
         SysUser user = userMapper.selectById(userId);
         if (user == null) {
@@ -49,6 +51,7 @@ public class UserService {
             throw new BusinessException(ResultCode.PASSWORD_ERROR);
         }
         user.setPassword(passwordEncoder.encode(request.getNewPassword()));
+        user.setTokenVersion((user.getTokenVersion() != null ? user.getTokenVersion() : 0) + 1);
         userMapper.updateById(user);
     }
 

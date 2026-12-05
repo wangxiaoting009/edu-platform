@@ -32,6 +32,21 @@ public class SysUser {
 
     private Integer status;
 
+    /**
+     * 连续登录失败次数
+     */
+    private Integer loginFailCount;
+
+    /**
+     * 账号锁定截止时间
+     */
+    private LocalDateTime lockUntil;
+
+    /**
+     * Token 版本，修改密码/角色/状态时递增，旧 token 随之失效
+     */
+    private Integer tokenVersion;
+
     private LocalDateTime lastLoginTime;
 
     @TableField(fill = FieldFill.INSERT)
