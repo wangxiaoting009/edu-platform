@@ -8,6 +8,7 @@
       </div>
       <a-space>
         <a-button @click="$router.push('/admin/users')">用户管理</a-button>
+        <a-button @click="$router.push('/admin/orders')">订单管理</a-button>
         <a-button type="primary" @click="$router.push('/admin/courses')">课程审核</a-button>
       </a-space>
     </div>
@@ -40,11 +41,11 @@
 
         <section class="panel">
           <header class="panel-head">
-            <h3>平台收入估算</h3>
+            <h3>平台收入</h3>
           </header>
           <div class="revenue">
             <strong>¥{{ formatMoney(data.revenue) }}</strong>
-            <p>按已上架课程价格 × 学员数估算，接入订单后以实际支付为准</p>
+            <p>统计所有已支付订单金额，取消/待支付订单不计入</p>
           </div>
           <div class="mini-stats">
             <div><span>已上架</span><strong>{{ data.publishedCount }}</strong></div>
@@ -128,7 +129,7 @@ const statCards = computed(() => [
   { label: '用户总数', value: data.value.userCount, hint: `学员 ${data.value.studentCount} · 讲师 ${data.value.teacherCount}` },
   { label: '课程总数', value: data.value.courseCount, hint: `已上架 ${data.value.publishedCount} · 待审核 ${data.value.pendingCount}` },
   { label: '报名次数', value: data.value.enrollmentCount, hint: `累计评价 ${data.value.reviewCount} 条` },
-  { label: '平台收入', value: `¥${formatMoney(data.value.revenue)}`, hint: '按课程价格 × 学员数估算' }
+  { label: '平台收入', value: `¥${formatMoney(data.value.revenue)}`, hint: '已支付订单金额合计' }
 ])
 
 const maxCount = computed(() => Math.max(1, ...(data.value.trend || []).map(item => item.count)))

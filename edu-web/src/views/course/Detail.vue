@@ -192,6 +192,41 @@
           />
         </div>
       </a-modal>
+
+      <a-modal
+        v-model:open="orderOpen"
+        title="确认订单"
+        ok-text="模拟支付"
+        :confirm-loading="paying"
+        @ok="confirmPay"
+      >
+        <div v-if="course" class="order-box">
+          <div class="order-course">
+            <img v-if="course.coverImage" :src="course.coverImage" :alt="course.name" />
+            <div>
+              <strong>{{ course.name }}</strong>
+              <p>{{ course.subtitle || '系统化课程，带你从入门到实战' }}</p>
+            </div>
+          </div>
+          <div class="order-line">
+            <span>课程金额</span>
+            <strong class="order-amount">¥{{ course.price }}</strong>
+          </div>
+          <div class="order-line">
+            <span>订单号</span>
+            <span>{{ pendingOrder?.orderNo }}</span>
+          </div>
+          <div class="order-line">
+            <span>支付方式</span>
+            <span>模拟支付（演示环境）</span>
+          </div>
+          <a-alert
+            type="info"
+            show-icon
+            message="当前为演示支付：点击「模拟支付」即视为支付成功，不会产生真实扣款。"
+          />
+        </div>
+      </a-modal>
     </div>
   </div>
 
@@ -227,6 +262,7 @@ import {
 } from '@ant-design/icons-vue'
 import { getCourseDetail } from '../../api/course'
 import { enrollCourse } from '../../api/enrollment'
+import { createOrder, payOrder } from '../../api/order'
 import { addFavorite, removeFavorite } from '../../api/favorite'
 import { deleteReview, getCourseReviews, submitReview } from '../../api/review'
 
@@ -239,6 +275,9 @@ const review = ref({ average: 0, count: 0, myReview: null, records: [] })
 const reviewModal = ref(false)
 const reviewForm = reactive({ rating: 5, content: '' })
 const savingReview = ref(false)
+const orderOpen = ref(false)
+const paying = ref(false)
+const pendingOrder = ref(null)
 
 const palettes = [
   ['#6366f1', '#a855f7'],
@@ -401,6 +440,10 @@ async function handleEnroll() {
     router.push(`/learn/${course.value.id}`)
     return
   }
+  if (Number(course.value.price) > 0) {
+    await openOrder()
+    return
+  }
   submitting.value = true
   try {
     await enrollCourse(course.value.id)
@@ -411,6 +454,35 @@ async function handleEnroll() {
     // 错误提示已由拦截器处理
   } finally {
     submitting.value = false
+  }
+}
+
+async function openOrder() {
+  submitting.value = true
+  try {
+    const res = await createOrder(course.value.id)
+    pendingOrder.value = res.data
+    orderOpen.value = true
+  } catch (e) {
+    // 错误提示已由拦截器处理（例如免费课程、已报名）
+  } finally {
+    submitting.value = false
+  }
+}
+
+async function confirmPay() {
+  if (!pendingOrder.value) return
+  paying.value = true
+  try {
+    await payOrder(pendingOrder.value.id)
+    message.success('支付成功，课程已加入「我的课程」')
+    orderOpen.value = false
+    await fetchDetail()
+    router.push(`/learn/${course.value.id}`)
+  } catch (e) {
+    // 错误提示已由拦截器处理
+  } finally {
+    paying.value = false
   }
 }
 
@@ -888,6 +960,53 @@ onMounted(fetchDetail)
 .teacher-copy p {
   font-size: 12px;
   color: var(--brand-600);
+}
+
+.order-box {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.order-course {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px;
+  border-radius: 12px;
+  background: #f8fafc;
+}
+
+.order-course img {
+  width: 88px;
+  height: 52px;
+  object-fit: cover;
+  border-radius: 8px;
+  flex-shrink: 0;
+}
+
+.order-course strong {
+  font-size: 14px;
+}
+
+.order-course p {
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--text-3);
+}
+
+.order-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+  color: var(--text-2);
+}
+
+.order-amount {
+  font-size: 18px;
+  color: #ef4444;
 }
 
 .loading-wrap {

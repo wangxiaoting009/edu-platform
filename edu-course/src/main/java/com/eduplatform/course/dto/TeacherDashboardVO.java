@@ -32,7 +32,7 @@ public class TeacherDashboardVO {
     private long newStudents7d;
 
     /**
-     * 累计收入（课程价格 × 学员数，演示用估算值）
+     * 累计收入（已支付订单金额合计）
      */
     private BigDecimal revenue;
 

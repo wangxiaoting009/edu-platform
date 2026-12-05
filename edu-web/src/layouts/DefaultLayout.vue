@@ -80,6 +80,9 @@
                   <a-menu-item key="favorites" @click="router.push('/my/favorites')">
                     <HeartOutlined /> 我的收藏
                   </a-menu-item>
+                  <a-menu-item key="orders" @click="router.push('/my/orders')">
+                    <ShoppingCartOutlined /> 我的订单
+                  </a-menu-item>
                   <a-menu-item key="notifications" @click="router.push('/notifications')">
                     <BellOutlined /> 消息通知
                   </a-menu-item>
@@ -187,6 +190,7 @@ import {
   MenuOutlined,
   ReadOutlined,
   SettingOutlined,
+  ShoppingCartOutlined,
   SolutionOutlined,
   UserOutlined,
   WechatOutlined

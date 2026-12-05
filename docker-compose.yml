@@ -40,6 +40,7 @@ services:
       JWT_SECRET: "${JWT_SECRET:-eduPlatformLocalDevSecretKey2026ChangeMeInProduction}"
       JWT_EXPIRATION: "${JWT_EXPIRATION:-86400000}"
       KNIFE4J_ENABLE: "true"
+      TZ: Asia/Shanghai
     ports:
       - "8080:8080"
 

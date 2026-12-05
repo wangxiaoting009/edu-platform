@@ -6,6 +6,7 @@ import com.eduplatform.course.entity.CourseEnrollment;
 import com.eduplatform.course.entity.CourseInfo;
 import com.eduplatform.course.mapper.CourseEnrollmentMapper;
 import com.eduplatform.course.mapper.CourseInfoMapper;
+import com.eduplatform.course.mapper.CourseOrderMapper;
 import com.eduplatform.course.mapper.LearningProgressMapper;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -13,6 +14,8 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.math.BigDecimal;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -33,6 +36,9 @@ class EnrollmentServiceTest {
 
     @Mock
     private LearningProgressMapper progressMapper;
+
+    @Mock
+    private CourseOrderMapper orderMapper;
 
     @InjectMocks
     private EnrollmentService enrollmentService;
@@ -89,6 +95,36 @@ class EnrollmentServiceTest {
         assertEquals(0, existing.getStatus());
         verify(enrollmentMapper).updateById(existing);
         verify(courseMapper).update(isNull(), any());
+    }
+
+    @Test
+    void paidCourseWithoutPaidOrderIsRejected() {
+        when(courseMapper.selectById(1L)).thenReturn(paidCourse());
+        when(enrollmentMapper.selectOne(any())).thenReturn(null);
+        when(orderMapper.selectCount(any())).thenReturn(0L);
+
+        BusinessException exception = assertThrows(BusinessException.class,
+                () -> enrollmentService.enroll(1L, 10L));
+
+        assertEquals(ResultCode.PAYMENT_REQUIRED.getCode(), exception.getCode());
+        verify(enrollmentMapper, never()).insert(any(CourseEnrollment.class));
+    }
+
+    @Test
+    void paidCourseWithPaidOrderEnrolls() {
+        when(courseMapper.selectById(1L)).thenReturn(paidCourse());
+        when(enrollmentMapper.selectOne(any())).thenReturn(null);
+        when(orderMapper.selectCount(any())).thenReturn(1L);
+
+        enrollmentService.enroll(1L, 10L);
+
+        verify(enrollmentMapper).insert(any(CourseEnrollment.class));
+    }
+
+    private CourseInfo paidCourse() {
+        CourseInfo course = publishedCourse();
+        course.setPrice(new BigDecimal("199.00"));
+        return course;
     }
 
     private CourseInfo publishedCourse() {

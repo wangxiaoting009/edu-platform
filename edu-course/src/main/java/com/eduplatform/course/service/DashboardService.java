@@ -49,6 +49,7 @@ public class DashboardService {
     private final CourseReviewMapper reviewMapper;
     private final SysUserMapper userMapper;
     private final UserBriefService userBriefService;
+    private final OrderService orderService;
 
     public TeacherDashboardVO teacherDashboard(Long teacherId) {
         List<CourseInfo> courses = courseMapper.selectList(new LambdaQueryWrapper<CourseInfo>()
@@ -62,10 +63,10 @@ public class DashboardService {
         vo.setStudentCount(courses.stream()
                 .mapToLong(course -> course.getStudentCount() != null ? course.getStudentCount() : 0L)
                 .sum());
-        vo.setRevenue(sumRevenue(courses));
+        List<Long> courseIds = courses.stream().map(CourseInfo::getId).toList();
+        vo.setRevenue(orderService.sumPaidAmount(courseIds));
         vo.setAvgRating(averageRating(courses));
 
-        List<Long> courseIds = courses.stream().map(CourseInfo::getId).toList();
         if (courseIds.isEmpty()) {
             vo.setTrend(emptyTrend());
             vo.setTopCourses(List.of());
@@ -104,8 +105,7 @@ public class DashboardService {
         vo.setEnrollmentCount(enrollmentMapper.selectCount(null));
         vo.setReviewCount(reviewMapper.selectCount(null));
 
-        List<CourseInfo> allCourses = courseMapper.selectList(null);
-        vo.setRevenue(sumRevenue(allCourses));
+        vo.setRevenue(orderService.sumPaidAmount());
         vo.setTrend(enrollmentTrend(null));
 
         List<CourseInfo> pending = courseMapper.selectList(new LambdaQueryWrapper<CourseInfo>()
@@ -156,16 +156,6 @@ public class DashboardService {
 
     private long countByStatus(List<CourseInfo> courses, int status) {
         return courses.stream().filter(course -> Integer.valueOf(status).equals(course.getStatus())).count();
-    }
-
-    private BigDecimal sumRevenue(List<CourseInfo> courses) {
-        return courses.stream()
-                .map(course -> {
-                    BigDecimal price = course.getPrice() != null ? course.getPrice() : BigDecimal.ZERO;
-                    int students = course.getStudentCount() != null ? course.getStudentCount() : 0;
-                    return price.multiply(BigDecimal.valueOf(students));
-                })
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 
     private BigDecimal averageRating(List<CourseInfo> courses) {

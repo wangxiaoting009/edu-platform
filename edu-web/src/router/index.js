@@ -48,6 +48,12 @@ const routes = [
         meta: { title: '我的收藏' }
       },
       {
+        path: 'my/orders',
+        name: 'MyOrders',
+        component: () => import('../views/my/Orders.vue'),
+        meta: { title: '我的订单' }
+      },
+      {
         path: 'learn/:id',
         name: 'Learn',
         component: () => import('../views/course/Learn.vue'),
@@ -94,6 +100,12 @@ const routes = [
         name: 'AdminCourses',
         component: () => import('../views/admin/CourseAudit.vue'),
         meta: { requiresAdmin: true, title: '课程审核' }
+      },
+      {
+        path: 'admin/orders',
+        name: 'AdminOrders',
+        component: () => import('../views/admin/Orders.vue'),
+        meta: { requiresAdmin: true, title: '订单管理' }
       },
       {
         path: 'instructor/:id',

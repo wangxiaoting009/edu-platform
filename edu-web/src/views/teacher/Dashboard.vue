@@ -218,7 +218,7 @@ const statCards = computed(() => [
   {
     label: '累计收入',
     value: `¥${formatMoney(data.value.revenue)}`,
-    hint: '按课程价格 × 学员数估算'
+    hint: '来自已支付订单'
   },
   {
     label: '平均评分',

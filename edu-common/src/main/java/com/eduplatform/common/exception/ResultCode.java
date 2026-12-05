@@ -30,7 +30,10 @@ public enum ResultCode {
     ALREADY_ENROLLED(2005, "已经报名过该课程"),
     NOT_ENROLLED(2006, "请先报名该课程"),
     CONTENT_EMPTY(2007, "请先添加章节和课时"),
-    COURSE_STATUS_INVALID(2008, "当前课程状态不支持该操作");
+    COURSE_STATUS_INVALID(2008, "当前课程状态不支持该操作"),
+    PAYMENT_REQUIRED(2009, "请先完成课程支付"),
+    ORDER_NOT_FOUND(2010, "订单不存在"),
+    ORDER_STATUS_INVALID(2011, "当前订单状态不支持该操作");
 
     private final int code;
     private final String message;

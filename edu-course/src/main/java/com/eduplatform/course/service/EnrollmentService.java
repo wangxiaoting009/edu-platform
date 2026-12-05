@@ -8,14 +8,17 @@ import com.eduplatform.common.exception.ResultCode;
 import com.eduplatform.course.dto.EnrollmentVO;
 import com.eduplatform.course.entity.CourseEnrollment;
 import com.eduplatform.course.entity.CourseInfo;
+import com.eduplatform.course.entity.CourseOrder;
 import com.eduplatform.course.entity.LearningProgress;
 import com.eduplatform.course.mapper.CourseEnrollmentMapper;
 import com.eduplatform.course.mapper.CourseInfoMapper;
+import com.eduplatform.course.mapper.CourseOrderMapper;
 import com.eduplatform.course.mapper.LearningProgressMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.Collections;
 import java.util.List;
@@ -37,6 +40,7 @@ public class EnrollmentService {
     private final CourseInfoMapper courseMapper;
     private final CourseEnrollmentMapper enrollmentMapper;
     private final LearningProgressMapper progressMapper;
+    private final CourseOrderMapper orderMapper;
 
     /**
      * 报名课程。当前为 MVP：不接入真实支付，付费课程也直接报名。
@@ -51,6 +55,17 @@ public class EnrollmentService {
         CourseEnrollment enrollment = getEnrollment(userId, courseId);
         if (enrollment != null && Integer.valueOf(STATUS_ACTIVE).equals(enrollment.getStatus())) {
             throw new BusinessException(ResultCode.ALREADY_ENROLLED);
+        }
+
+        BigDecimal price = course.getPrice();
+        if (price != null && price.compareTo(BigDecimal.ZERO) > 0) {
+            Long paid = orderMapper.selectCount(new LambdaQueryWrapper<CourseOrder>()
+                    .eq(CourseOrder::getUserId, userId)
+                    .eq(CourseOrder::getCourseId, courseId)
+                    .eq(CourseOrder::getStatus, CourseOrder.STATUS_PAID));
+            if (paid == null || paid == 0) {
+                throw new BusinessException(ResultCode.PAYMENT_REQUIRED);
+            }
         }
 
         if (enrollment == null) {
