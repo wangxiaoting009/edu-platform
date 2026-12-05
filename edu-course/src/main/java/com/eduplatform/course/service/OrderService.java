@@ -1,6 +1,7 @@
 package com.eduplatform.course.service;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.eduplatform.common.exception.BusinessException;
@@ -151,20 +152,28 @@ public class OrderService {
         if (courseIds == null || courseIds.isEmpty()) {
             return BigDecimal.ZERO;
         }
-        List<CourseOrder> orders = orderMapper.selectList(new LambdaQueryWrapper<CourseOrder>()
-                .eq(CourseOrder::getStatus, CourseOrder.STATUS_PAID)
-                .in(CourseOrder::getCourseId, courseIds));
-        return orders.stream()
-                .map(order -> order.getAmount() != null ? order.getAmount() : BigDecimal.ZERO)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        QueryWrapper<CourseOrder> wrapper = new QueryWrapper<>();
+        wrapper.eq("status", CourseOrder.STATUS_PAID)
+                .in("course_id", courseIds);
+        return sumAmount(wrapper);
     }
 
     public BigDecimal sumPaidAmount() {
-        List<CourseOrder> orders = orderMapper.selectList(new LambdaQueryWrapper<CourseOrder>()
-                .eq(CourseOrder::getStatus, CourseOrder.STATUS_PAID));
-        return orders.stream()
-                .map(order -> order.getAmount() != null ? order.getAmount() : BigDecimal.ZERO)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        QueryWrapper<CourseOrder> wrapper = new QueryWrapper<>();
+        wrapper.eq("status", CourseOrder.STATUS_PAID);
+        return sumAmount(wrapper);
+    }
+
+    /**
+     * 交给数据库做 SUM，避免把全部已支付订单查回内存。
+     */
+    private BigDecimal sumAmount(QueryWrapper<CourseOrder> wrapper) {
+        wrapper.select("COALESCE(SUM(amount), 0) AS `total`");
+        List<Map<String, Object>> rows = orderMapper.selectMaps(wrapper);
+        if (rows.isEmpty() || rows.get(0).get("total") == null) {
+            return BigDecimal.ZERO;
+        }
+        return new BigDecimal(rows.get(0).get("total").toString());
     }
 
     private Page<CourseOrder> selectPage(int page, int size, LambdaQueryWrapper<CourseOrder> wrapper) {

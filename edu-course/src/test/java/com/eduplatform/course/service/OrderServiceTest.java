@@ -15,6 +15,8 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.math.BigDecimal;
+import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -45,6 +47,28 @@ class OrderServiceTest {
 
     @InjectMocks
     private OrderService orderService;
+
+    @Test
+    void sumPaidAmountByCoursesUsesSqlAggregation() {
+        when(orderMapper.selectMaps(any()))
+                .thenReturn(List.of(Map.of("total", new BigDecimal("398.00"))));
+
+        BigDecimal total = orderService.sumPaidAmount(List.of(COURSE_ID, 2L));
+
+        assertEquals(0, total.compareTo(new BigDecimal("398.00")));
+    }
+
+    @Test
+    void sumPaidAmountReturnsZeroWhenAggregateIsZero() {
+        when(orderMapper.selectMaps(any())).thenReturn(List.of(Map.of("total", BigDecimal.ZERO)));
+
+        assertEquals(0, orderService.sumPaidAmount().compareTo(BigDecimal.ZERO));
+    }
+
+    @Test
+    void sumPaidAmountSkipsQueryForEmptyCourseList() {
+        assertEquals(0, orderService.sumPaidAmount(List.of()).compareTo(BigDecimal.ZERO));
+    }
 
     @Test
     void createPaidCourseOrder() {

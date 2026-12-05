@@ -60,11 +60,10 @@ class ReviewServiceTest {
 
     @Test
     void submitCreatesReviewAndUpdatesCourseRating() {
-        CourseReview saved = review(1L, 10L, 5);
         when(courseMapper.selectById(1L)).thenReturn(publishedCourse());
         when(enrollmentService.isEnrolled(10L, 1L)).thenReturn(true);
         when(reviewMapper.selectOne(any())).thenReturn(null);
-        when(reviewMapper.selectList(any())).thenReturn(List.of(saved));
+        when(reviewMapper.selectMaps(any())).thenReturn(stat(1, "5.0"));
 
         reviewService.submit(1L, request(5), 10L);
 
@@ -81,6 +80,8 @@ class ReviewServiceTest {
         CourseReview other = review(2L, 20L, 4);
         when(courseMapper.selectById(1L)).thenReturn(publishedCourse());
         when(reviewMapper.selectList(any())).thenReturn(List.of(mine, other));
+        when(reviewMapper.selectOne(any())).thenReturn(mine);
+        when(reviewMapper.selectMaps(any())).thenReturn(stat(2, "4.5"));
         when(userBriefService.getBriefs(any())).thenReturn(Map.of(
                 10L, new UserBriefVO(10L, "u1", "小明", null),
                 20L, new UserBriefVO(20L, "u2", "小红", null)
@@ -92,6 +93,13 @@ class ReviewServiceTest {
         assertEquals(0, result.getAverage().compareTo(new java.math.BigDecimal("4.5")));
         assertNotNull(result.getMyReview());
         assertEquals(2, result.getRecords().size());
+    }
+
+    private List<Map<String, Object>> stat(long count, String average) {
+        Map<String, Object> row = new java.util.HashMap<>();
+        row.put("count", count);
+        row.put("avg", average == null ? null : new java.math.BigDecimal(average));
+        return List.of(row);
     }
 
     private ReviewRequest request(int rating) {
