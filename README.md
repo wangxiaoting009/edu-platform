@@ -142,9 +142,11 @@ npm run dev
 ```bash
 cd edu-platform
 cp .env.example .env
-# 编辑 .env，至少修改 MYSQL_ROOT_PASSWORD 和 JWT_SECRET
+# 编辑 .env，至少修改 MYSQL_ROOT_PASSWORD、EDU_DB_PASSWORD 和 JWT_SECRET
 docker compose up -d --build
 ```
+
+> MySQL 首次初始化数据卷时会执行 `docker/mysql/init/01-create-app-user.sh`，创建只拥有 `edu_platform` 库权限的 `edu_app` 账号，后端不再用 root 连库。已有数据卷不会重复执行初始化脚本，按下文“已有数据卷”手动创建一次。
 
 访问：
 
@@ -170,6 +172,21 @@ docker compose down          # 停止容器，保留数据卷
 docker compose down -v       # 同时删除数据库数据卷（谨慎）
 ```
 
+### 已有数据卷：手动创建应用账号
+
+初始化脚本只在空数据卷上执行。如果数据库已经跑过一段时间，需要手动补一次：
+
+```bash
+set -a; source .env; set +a
+docker exec -i edu-platform-mysql mysql -uroot -p"$MYSQL_ROOT_PASSWORD" <<SQL
+CREATE USER IF NOT EXISTS 'edu_app'@'%' IDENTIFIED BY '$EDU_DB_PASSWORD';
+GRANT ALL PRIVILEGES ON edu_platform.* TO 'edu_app'@'%';
+FLUSH PRIVILEGES;
+SQL
+```
+
+然后 `docker compose up -d --build` 让后端改用 `edu_app` 连接。
+
 ## 数据库与 Flyway
 
 - 迁移脚本：`edu-admin/src/main/resources/db/migration`
@@ -181,6 +198,7 @@ docker compose down -v       # 同时删除数据库数据卷（谨慎）
   - `V9__course_audit_and_notifications.sql`：课程审核字段、站内通知表、教师演示账号与草稿课程
   - `V10__course_order.sql`：课程订单表（模拟支付）
   - `V11__login_security.sql`：登录失败计数、账号锁定、Token 版本号
+  - `V12__performance_indexes.sql`：高频查询复合索引
   - `V12__performance_indexes.sql`：课程列表、教师课程、评价、报名趋势的复合索引
 - 启动时自动执行；`spring.flyway.baseline-on-migrate=true` 兼容已有数据库
   - 空库：依次执行全部迁移
