@@ -30,13 +30,15 @@ request.interceptors.response.use(
     return res
   },
   (error) => {
+    // 优先展示后端返回的中文提示，拿不到时再退回 axios 的错误信息
+    const msg = error.response?.data?.message || error.message || '网络错误'
     if (error.response && error.response.status === 401) {
       localStorage.removeItem('token')
       localStorage.removeItem('user')
       router.push('/login')
       message.error('登录已过期，请重新登录')
     } else {
-      message.error(error.message || '网络错误')
+      message.error(msg)
     }
     return Promise.reject(error)
   }
