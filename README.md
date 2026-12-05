@@ -104,6 +104,7 @@ macOS / Linux 使用 `./mvnw`。
 
 - API：<http://localhost:8080>
 - 接口文档（Knife4j）：<http://localhost:8080/doc.html>
+- 健康检查：<http://localhost:8080/actuator/health>（返回 `{"status":"UP"}` 即正常，Docker 部署用它做容器探活）
 
 ### 3. 启动前端
 

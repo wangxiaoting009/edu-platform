@@ -17,6 +17,11 @@ RUN --mount=type=cache,target=/root/.m2 \
 # ---------- Runtime ----------
 FROM eclipse-temurin:26-jdk
 
+# 供容器健康检查调用 /actuator/health
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends curl \
+    && rm -rf /var/lib/apt/lists/*
+
 WORKDIR /app
 
 COPY --from=build /workspace/edu-admin/target/edu-admin-*.jar /app/app.jar

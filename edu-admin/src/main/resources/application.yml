@@ -38,6 +38,16 @@ knife4j:
   setting:
     language: zh_cn
 
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
 logging:
   level:
     com.eduplatform: info
