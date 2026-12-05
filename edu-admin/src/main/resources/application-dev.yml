@@ -1,0 +1,9 @@
+# 本地开发用：打印 SQL、打开业务 debug 日志
+# 启动方式：.\mvnw.cmd spring-boot:run -pl edu-admin -am "-Dspring-boot.run.profiles=dev"
+mybatis-plus:
+  configuration:
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+
+logging:
+  level:
+    com.eduplatform: debug

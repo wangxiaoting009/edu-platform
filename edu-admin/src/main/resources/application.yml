@@ -17,7 +17,8 @@ spring:
 mybatis-plus:
   configuration:
     map-underscore-to-camel-case: true
-    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+    # 默认不打印 SQL；需要看 SQL 时使用 dev profile（见 application-dev.yml）
+    log-impl: org.apache.ibatis.logging.nologging.NoLoggingImpl
   global-config:
     db-config:
       logic-delete-field: deleted
@@ -39,4 +40,4 @@ knife4j:
 
 logging:
   level:
-    com.eduplatform: debug
+    com.eduplatform: info

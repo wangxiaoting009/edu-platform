@@ -50,6 +50,8 @@ public class CourseService {
         int safeSize = Math.min(Math.max(size, 1), 100);
         Page<CourseInfo> pageParam = new Page<>(safePage, safeSize);
         LambdaQueryWrapper<CourseInfo> wrapper = new LambdaQueryWrapper<>();
+        // 列表页不需要富文本介绍，避免把大字段传给前端
+        wrapper.select(CourseInfo.class, field -> !"description".equals(field.getColumn()));
         wrapper.eq(CourseInfo::getStatus, 1);
         if (categoryId != null) {
             List<Long> ids = new ArrayList<>();

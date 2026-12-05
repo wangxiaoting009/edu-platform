@@ -8,14 +8,14 @@ import java.sql.Statement;
 
 /**
  * 数据库连通性检查工具（放在 test 目录，不会被打进应用包）。
- * 直接运行 main 即可，账号密码与 application.yml 保持一致。
+ * 直接运行 main 即可，账号密码优先读取环境变量，未设置时使用本地默认值。
  */
 public class CheckDb {
 
-    private static final String URL =
-            "jdbc:mysql://127.0.0.1:3306/edu_platform?useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true";
-    private static final String USER = "root";
-    private static final String PASSWORD = "111111";
+    private static final String URL = System.getenv().getOrDefault("DB_URL",
+            "jdbc:mysql://127.0.0.1:3306/edu_platform?useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true");
+    private static final String USER = System.getenv().getOrDefault("DB_USERNAME", "root");
+    private static final String PASSWORD = System.getenv().getOrDefault("DB_PASSWORD", "111111");
 
     public static void main(String[] args) {
         try (Connection conn = DriverManager.getConnection(URL, USER, PASSWORD)) {

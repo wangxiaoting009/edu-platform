@@ -2,6 +2,7 @@ package com.eduplatform.system.security;
 
 import io.jsonwebtoken.*;
 import io.jsonwebtoken.security.Keys;
+import jakarta.annotation.PostConstruct;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
@@ -12,11 +13,26 @@ import java.util.Date;
 @Component
 public class JwtUtil {
 
+    private static final int MIN_SECRET_BYTES = 32;
+
     @Value("${jwt.secret:eduPlatformSecretKey2024VeryLongSecretKeyForHS256Algorithm}")
     private String secret;
 
     @Value("${jwt.expiration:86400000}")
     private long expiration;
+
+    /**
+     * 启动时校验密钥长度，避免上线后才在登录接口抛 WeakKeyException。
+     */
+    @PostConstruct
+    void validateSecret() {
+        int length = secret.getBytes(StandardCharsets.UTF_8).length;
+        if (length < MIN_SECRET_BYTES) {
+            throw new IllegalStateException(
+                    "jwt.secret 至少需要 " + MIN_SECRET_BYTES + " 个字节（当前 " + length
+                            + "），请通过环境变量 JWT_SECRET 配置更长的随机密钥");
+        }
+    }
 
     private SecretKey getSigningKey() {
         return Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
