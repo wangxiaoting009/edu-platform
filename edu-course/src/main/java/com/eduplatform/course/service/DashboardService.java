@@ -10,13 +10,13 @@ import com.eduplatform.course.dto.RecentReviewVO;
 import com.eduplatform.course.dto.TeacherDashboardVO;
 import com.eduplatform.course.entity.CourseEnrollment;
 import com.eduplatform.course.entity.CourseInfo;
+import com.eduplatform.course.entity.CourseOrder;
 import com.eduplatform.course.entity.CourseReview;
 import com.eduplatform.course.mapper.CourseEnrollmentMapper;
 import com.eduplatform.course.mapper.CourseInfoMapper;
 import com.eduplatform.course.mapper.CourseReviewMapper;
+import com.eduplatform.course.mapper.DashboardStatMapper;
 import com.eduplatform.system.dto.UserBriefVO;
-import com.eduplatform.system.entity.SysUser;
-import com.eduplatform.system.mapper.SysUserMapper;
 import com.eduplatform.system.service.UserBriefService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -48,7 +48,7 @@ public class DashboardService {
     private final CourseInfoMapper courseMapper;
     private final CourseEnrollmentMapper enrollmentMapper;
     private final CourseReviewMapper reviewMapper;
-    private final SysUserMapper userMapper;
+    private final DashboardStatMapper dashboardStatMapper;
     private final UserBriefService userBriefService;
     private final OrderService orderService;
 
@@ -91,22 +91,21 @@ public class DashboardService {
 
     public AdminDashboardVO adminDashboard() {
         AdminDashboardVO vo = new AdminDashboardVO();
-        vo.setUserCount(userMapper.selectCount(null));
-        vo.setStudentCount(userMapper.selectCount(new LambdaQueryWrapper<SysUser>()
-                .eq(SysUser::getRole, "STUDENT")));
-        vo.setTeacherCount(userMapper.selectCount(new LambdaQueryWrapper<SysUser>()
-                .eq(SysUser::getRole, "TEACHER")));
-        vo.setCourseCount(courseMapper.selectCount(null));
-        vo.setPublishedCount(courseMapper.selectCount(new LambdaQueryWrapper<CourseInfo>()
-                .eq(CourseInfo::getStatus, STATUS_PUBLISHED)));
-        vo.setPendingCount(courseMapper.selectCount(new LambdaQueryWrapper<CourseInfo>()
-                .eq(CourseInfo::getStatus, STATUS_PENDING)));
-        vo.setDraftCount(courseMapper.selectCount(new LambdaQueryWrapper<CourseInfo>()
-                .eq(CourseInfo::getStatus, STATUS_DRAFT)));
-        vo.setEnrollmentCount(enrollmentMapper.selectCount(null));
-        vo.setReviewCount(reviewMapper.selectCount(null));
 
-        vo.setRevenue(orderService.sumPaidAmount());
+        // 九个统计合并为一条 SQL，避免连续多次全表 count
+        Map<String, Object> summary = dashboardStatMapper.adminSummary("STUDENT", "TEACHER",
+                STATUS_PUBLISHED, STATUS_PENDING, STATUS_DRAFT, CourseOrder.STATUS_PAID);
+        vo.setUserCount(longValue(summary.get("userCount")));
+        vo.setStudentCount(longValue(summary.get("studentCount")));
+        vo.setTeacherCount(longValue(summary.get("teacherCount")));
+        vo.setCourseCount(longValue(summary.get("courseCount")));
+        vo.setPublishedCount(longValue(summary.get("publishedCount")));
+        vo.setPendingCount(longValue(summary.get("pendingCount")));
+        vo.setDraftCount(longValue(summary.get("draftCount")));
+        vo.setEnrollmentCount(longValue(summary.get("enrollmentCount")));
+        vo.setReviewCount(longValue(summary.get("reviewCount")));
+        vo.setRevenue(toAmount(summary.get("revenue")));
+
         vo.setTrend(enrollmentTrend(null));
 
         List<CourseInfo> pending = courseMapper.selectList(new LambdaQueryWrapper<CourseInfo>()
@@ -115,6 +114,14 @@ public class DashboardService {
                 .last("LIMIT 5"));
         vo.setPendingCourses(withTeacherNames(pending));
         return vo;
+    }
+
+    private long longValue(Object value) {
+        return value instanceof Number number ? number.longValue() : 0L;
+    }
+
+    private BigDecimal toAmount(Object value) {
+        return value == null ? BigDecimal.ZERO : new BigDecimal(value.toString());
     }
 
     public List<CourseStatVO> withTeacherNames(List<CourseInfo> courses) {

@@ -62,7 +62,7 @@ class OrderServiceTest {
     void sumPaidAmountReturnsZeroWhenAggregateIsZero() {
         when(orderMapper.selectMaps(any())).thenReturn(List.of(Map.of("total", BigDecimal.ZERO)));
 
-        assertEquals(0, orderService.sumPaidAmount().compareTo(BigDecimal.ZERO));
+        assertEquals(0, orderService.sumPaidAmount(List.of(COURSE_ID)).compareTo(BigDecimal.ZERO));
     }
 
     @Test

@@ -158,12 +158,6 @@ public class OrderService {
         return sumAmount(wrapper);
     }
 
-    public BigDecimal sumPaidAmount() {
-        QueryWrapper<CourseOrder> wrapper = new QueryWrapper<>();
-        wrapper.eq("status", CourseOrder.STATUS_PAID);
-        return sumAmount(wrapper);
-    }
-
     /**
      * 交给数据库做 SUM，避免把全部已支付订单查回内存。
      */
